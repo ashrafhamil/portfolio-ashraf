@@ -1,0 +1,18 @@
+---
+import { Image } from "astro:assets";
+const { items } = Astro.props;
+---
+
+<ul class="works">
+  {
+    items.map((p) => (
+      <li>
+        <a href={`/projek/${p.slug}/`}>
+          <Image src={p.image} alt={p.alt} widths={[400, 900]} sizes="(min-width: 760px) 540px, 92vw" />
+          <span class="work-name">{p.name}</span>
+          <span class="work-kind">{p.kind}</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>

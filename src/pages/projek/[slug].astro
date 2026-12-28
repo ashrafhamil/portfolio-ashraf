@@ -1,0 +1,43 @@
+---
+import { Image } from "astro:assets";
+import Base from "../../layouts/Base.astro";
+import { projects } from "../../data/projects.js";
+import { services } from "../../data/services.js";
+import { waLink } from "../../data/site.js";
+
+export function getStaticPaths() {
+  return projects.map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+
+const { p } = Astro.props;
+const service = services.find((s) => s.slug === p.service);
+const ask = waLink(`Hai Ashraf, saya tengok projek ${p.name}. Saya nak buat yang macam ini.`);
+---
+
+<Base title={`${p.title} | Ashraf Hamil`} description={p.summary}>
+  <section class="page-head">
+    <div class="wrap">
+      <h1>{p.name}</h1>
+      <p class="lead">{p.summary}</p>
+    </div>
+  </section>
+  <article class="wrap block case">
+    <Image src={p.image} alt={p.alt} widths={[500, 900]} sizes="(min-width: 900px) 620px, 92vw" loading="eager" />
+    <div>
+      <p>{p.about}</p>
+      <h2>Apa yang ada dalamnya</h2>
+      <ul class="ticks">{p.features.map((f) => <li>{f}</li>)}</ul>
+      <p>Kawasan: {p.place}</p>
+      <p class="case-links">
+        <a class="button" href={p.link}>Buka {p.name}</a>
+        <a class="more" href={`/${service.slug}/`}>Tentang {service.name.toLowerCase()}</a>
+      </p>
+    </div>
+  </article>
+  <section class="night">
+    <div class="wrap block">
+      <h2>Nak buat yang macam ini?</h2>
+      <p><a class="button gold" href={ask} data-umami-event="whatsapp-projek">Tanya di WhatsApp</a></p>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,59 @@
+---
+import Base from "../layouts/Base.astro";
+import Ask from "../components/Ask.astro";
+import ProjectList from "../components/ProjectList.astro";
+import { services } from "../data/services.js";
+import { projects } from "../data/projects.js";
+
+export function getStaticPaths() {
+  return services.map((s) => ({ params: { service: s.slug }, props: { s } }));
+}
+
+const { s } = Astro.props;
+const examples = projects.filter((p) => p.service === s.slug);
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  name: s.name,
+  description: s.description,
+  url: new URL(`/${s.slug}/`, Astro.site).href,
+  areaServed: { "@type": "State", name: "Perak" },
+  provider: { "@type": "Person", name: "Ashraf Hamil", url: new URL("/", Astro.site).href },
+};
+---
+
+<Base title={s.title} description={s.description} schema={schema}>
+  <section class="page-head">
+    <div class="wrap">
+      <h1>{s.heading}</h1>
+      <p class="lead">{s.intro}</p>
+    </div>
+  </section>
+
+  <section class="wrap block detail">
+    <div>
+      <h2>Apa yang anda dapat</h2>
+      <ul class="ticks">{s.includes.map((i) => <li>{i}</li>)}</ul>
+    </div>
+    <div>
+      <h2>Sesuai untuk</h2>
+      <p>{s.suits}</p>
+      <h2>Apa yang perlu anda sediakan</h2>
+      <p>{s.prepare}</p>
+    </div>
+  </section>
+
+  <section class="tint">
+    <div class="wrap block">
+      <h2>Contoh yang saya dah buat</h2>
+      <ProjectList items={examples} />
+    </div>
+  </section>
+
+  <section class="night">
+    <div class="wrap block">
+      <h2>Cerita pasal bisnes anda</h2>
+      <Ask selected={s.option} />
+    </div>
+  </section>
+</Base>

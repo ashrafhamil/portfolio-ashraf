@@ -30,3 +30,7 @@ pnpm-debug.log*
 
 # Local Netlify folder
 .netlify
+
+# Astro
+.astro
+.vercel

@@ -1,0 +1,81 @@
+---
+import "@fontsource-variable/rubik";
+import "../styles/global.css";
+import { Image } from "astro:assets";
+import duck from "../assets/duck.png";
+import { site, waLink } from "../data/site.js";
+import { services } from "../data/services.js";
+
+const { title, description, noindex = false, schema } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL("/og-image.png", Astro.site).href;
+const hello = waLink("Hai Ashraf, saya nak tanya pasal website.");
+---
+
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content="ms_MY" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#1c0f3a" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    {schema && <script type="application/ld+json" is:inline set:html={JSON.stringify(schema)} />}
+    <script
+      is:inline
+      defer
+      src="https://umami.ashrafhamil.com/script.js"
+      data-website-id="78233735-b731-4649-b797-94ccb5a72293"
+      data-domains="www.ashrafhamil.com,ashrafhamil.com"></script>
+  </head>
+  <body>
+    <a class="skip" href="#isi">Terus ke isi</a>
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="brand" href="/">
+          <Image src={duck} alt="" width={40} height={40} loading="eager" />
+          <span>{site.name}</span>
+        </a>
+        <nav aria-label="Menu utama">
+          <a href="/#servis">Servis</a>
+          <a href="/projek/">Projek</a>
+          <a href={hello} data-umami-event="whatsapp-header">WhatsApp</a>
+        </nav>
+      </div>
+    </header>
+    <main id="isi"><slot /></main>
+    <footer class="foot">
+      <div class="wrap foot-grid">
+        <div>
+          <p class="foot-name">{site.name}</p>
+          <p>Freelance web developer di Perak, Malaysia.</p>
+          <p><a href={hello} data-umami-event="whatsapp-footer">WhatsApp {site.phoneDisplay}</a></p>
+        </div>
+        <ul>
+          {services.map((s) => <li><a href={`/${s.slug}/`}>{s.name}</a></li>)}
+          <li><a href="/projek/">Semua projek</a></li>
+        </ul>
+        <ul>
+          <li><a href={site.linkedin}>LinkedIn</a></li>
+          <li><a href={site.github}>GitHub</a></li>
+          <li><a href={site.instagram}>Instagram</a></li>
+          <li><a href="/v1/">Site lama, sebelum zaman AI</a></li>
+        </ul>
+      </div>
+    </footer>
+  </body>
+</html>

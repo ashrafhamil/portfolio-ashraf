@@ -1,0 +1,18 @@
+---
+import Base from "../../layouts/Base.astro";
+import ProjectList from "../../components/ProjectList.astro";
+import { projects } from "../../data/projects.js";
+---
+
+<Base
+  title="Projek Website, Booking & Kedai Online | Ashraf Hamil"
+  description="Contoh website bisnes, sistem booking dan kedai online yang dibina oleh Ashraf Hamil, termasuk untuk bisnes di Ipoh dan Perak."
+>
+  <section class="page-head">
+    <div class="wrap">
+      <h1>Projek saya</h1>
+      <p class="lead">Semua boleh dibuka dan dicuba sendiri.</p>
+    </div>
+  </section>
+  <section class="wrap block"><ProjectList items={projects} /></section>
+</Base>

@@ -1,0 +1,55 @@
+---
+import { site } from "../data/site.js";
+import { services } from "../data/services.js";
+
+const { selected = services[0].option } = Astro.props;
+const options = [...services.map((s) => s.option), "sistem lain"];
+const starter = `Hai Ashraf, saya nak ${selected} untuk bisnes saya di Perak.`;
+---
+
+<form class="ask" action={`https://wa.me/${site.phoneIntl}`} method="get">
+  <p class="ask-line">
+    <span>Saya nak</span>
+    <select aria-label="Jenis kerja" data-part="service">
+      {options.map((o) => <option selected={o === selected}>{o}</option>)}
+    </select>
+    <span>untuk</span>
+    <input aria-label="Jenis bisnes" data-part="business" type="text" placeholder="kedai makan" maxlength="60" autocomplete="off" />
+    <span>di</span>
+    <input aria-label="Lokasi" data-part="place" type="text" placeholder="Ipoh" maxlength="40" autocomplete="off" />
+  </p>
+  <label class="ask-message">
+    <span>Mesej anda, boleh ubah</span>
+    <textarea name="text" rows="2" required>{starter}</textarea>
+  </label>
+  <button type="submit" data-umami-event="whatsapp-form">Hantar di WhatsApp</button>
+</form>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>("form.ask").forEach((form) => {
+    const part = (name: string) =>
+      form.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-part="${name}"]`)!;
+    const message = form.querySelector("textarea")!;
+    let edited = false;
+
+    const compose = () => {
+      if (edited) return;
+      const business = part("business").value.trim() || "bisnes saya";
+      const place = part("place").value.trim() || "Perak";
+      message.value = `Hai Ashraf, saya nak ${part("service").value} untuk ${business} di ${place}.`;
+    };
+
+    message.addEventListener("input", () => {
+      edited = message.value.trim() !== "";
+    });
+    ["service", "business", "place"].forEach((name) =>
+      part(name).addEventListener("input", compose)
+    );
+
+    // A plain GET form encodes spaces as "+", so build the link with %20 instead.
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      window.location.href = `${form.action}?text=${encodeURIComponent(message.value.trim())}`;
+    });
+  });
+</script>

@@ -1,0 +1,62 @@
+export const services = [
+  {
+    slug: "website-bisnes",
+    name: "Website bisnes",
+    option: "website bisnes",
+    title: "Buat Website Bisnes di Ipoh, Perak | Ashraf Hamil",
+    description:
+      "Website untuk syarikat, kedai dan servis di Ipoh dan Perak. Pelanggan jumpa maklumat anda dan terus hubungi melalui WhatsApp.",
+    heading: "Website bisnes untuk Ipoh dan Perak",
+    short: "Pelanggan nampak apa anda jual, di mana anda berada dan cara nak hubungi.",
+    intro:
+      "Bila orang dengar nama bisnes anda, mereka cari di Google. Website yang jelas jawab soalan mereka sebelum mereka perlu bertanya, dan butang WhatsApp sentiasa dekat.",
+    suits: "Pejabat profesional, kontraktor, klinik, ejen, kafe dan servis tempatan.",
+    includes: [
+      "Halaman servis, tentang bisnes, lokasi dan cara hubungi",
+      "Butang dan borang yang bersambung ke WhatsApp anda",
+      "Susunan yang selesa dibaca di telefon",
+      "Tajuk, penerangan dan sitemap untuk Google",
+    ],
+    prepare: "Nama bisnes, senarai servis, beberapa gambar dan nombor WhatsApp.",
+  },
+  {
+    slug: "sistem-booking",
+    name: "Sistem booking",
+    option: "sistem booking",
+    title: "Sistem Booking Online untuk Bisnes di Perak | Ashraf Hamil",
+    description:
+      "Sistem tempahan online untuk homestay, gelanggang, kelas dan servis di Ipoh dan Perak. Pelanggan pilih tarikh dan slot sendiri.",
+    heading: "Sistem booking online untuk bisnes di Perak",
+    short: "Pelanggan pilih tarikh atau slot sendiri. Anda tak perlu balas satu-satu.",
+    intro:
+      "Kalau tempahan anda masih disusun dalam chat dan buku nota, dua orang boleh tertempah slot yang sama. Sistem booking tunjuk apa yang masih kosong dan simpan semua tempahan di satu tempat.",
+    suits: "Homestay, ruang acara, gelanggang, kelas, salun dan bengkel.",
+    includes: [
+      "Kalendar dengan slot atau tarikh yang masih kosong",
+      "Borang tempahan yang ringkas",
+      "Halaman untuk anda semak dan urus tempahan",
+      "Peraturan tempahan ikut cara bisnes anda",
+    ],
+    prepare: "Jenis tempahan, harga, waktu operasi dan peraturan batal.",
+  },
+  {
+    slug: "kedai-online",
+    name: "Kedai online",
+    option: "kedai online",
+    title: "Buat Kedai Online dengan Order WhatsApp di Ipoh | Ashraf Hamil",
+    description:
+      "Kedai online untuk peniaga di Ipoh dan Perak. Pelanggan pilih produk, masukkan dalam troli dan hantar order ke WhatsApp.",
+    heading: "Kedai online untuk peniaga Ipoh dan Perak",
+    short: "Produk, harga dan troli di satu tempat. Order masuk ke WhatsApp anda.",
+    intro:
+      "Pelanggan tak perlu tanya harga satu-satu. Mereka tengok produk, pilih kuantiti dan hantar order yang lengkap ke WhatsApp anda.",
+    suits: "Makanan, kraf, pakaian dan peniaga yang sudah ambil order melalui WhatsApp.",
+    includes: [
+      "Halaman produk dengan gambar, pilihan dan harga",
+      "Troli yang mengira jumlah order",
+      "Mesej order yang lengkap terus ke WhatsApp",
+      "Susunan yang selesa digunakan di telefon",
+    ],
+    prepare: "Senarai produk, harga, gambar dan cara penghantaran.",
+  },
+];

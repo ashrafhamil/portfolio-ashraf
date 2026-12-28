@@ -1,0 +1,83 @@
+---
+import { Image, getImage } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import Ask from "../components/Ask.astro";
+import ProjectList from "../components/ProjectList.astro";
+import galaxy from "../assets/galaxy.jpg";
+import ashraf from "../assets/ashraf.jpg";
+import { site } from "../data/site.js";
+import { services } from "../data/services.js";
+import { projects } from "../data/projects.js";
+
+const wide = await getImage({ src: galaxy, width: 2400, format: "webp", quality: 62 });
+const small = await getImage({ src: galaxy, width: 1100, format: "webp", quality: 65 });
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  name: "Ashraf Hamil, Freelance Web Developer",
+  url: new URL("/", Astro.site).href,
+  image: new URL("/og-image.png", Astro.site).href,
+  telephone: `+${site.phoneIntl}`,
+  founder: { "@type": "Person", name: site.name },
+  address: { "@type": "PostalAddress", addressRegion: "Perak", addressCountry: "MY" },
+  areaServed: [
+    { "@type": "City", name: "Ipoh" },
+    { "@type": "State", name: "Perak" },
+  ],
+  sameAs: [site.linkedin, site.github, site.instagram],
+  makesOffer: services.map((s) => ({
+    "@type": "Offer",
+    itemOffered: { "@type": "Service", name: s.name, url: new URL(`/${s.slug}/`, Astro.site).href },
+  })),
+};
+---
+
+<Base
+  title="Buat Website & Sistem di Ipoh, Perak | Ashraf Hamil"
+  description="Freelance web developer di Perak. Saya buat website bisnes, sistem booking dan kedai online untuk bisnes kecil di Ipoh dan seluruh Perak."
+  schema={schema}
+>
+  <section class="hero" style={`--wide:url(${wide.src});--small:url(${small.src})`}>
+    <div class="wrap hero-in">
+      <h1>Saya buat website untuk bisnes kecil di Ipoh dan Perak</h1>
+      <Ask />
+    </div>
+  </section>
+
+  <section class="wrap block" id="servis">
+    <h2>Apa yang saya buat</h2>
+    <ul class="offers">
+      {
+        services.map((s) => (
+          <li>
+            <h3><a href={`/${s.slug}/`}>{s.name}</a></h3>
+            <p>{s.short}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="tint">
+    <div class="wrap block">
+      <h2>Projek yang boleh anda buka sekarang</h2>
+      <ProjectList items={projects.slice(0, 4)} />
+      <p><a class="more" href="/projek/">Lihat semua projek</a></p>
+    </div>
+  </section>
+
+  <section class="wrap block about">
+    <Image src={ashraf} alt="Ilustrasi Ashraf Hamil" width={320} height={320} />
+    <div>
+      <h2>Anda berurusan terus dengan saya</h2>
+      <p>
+        Saya Ashraf, freelance web developer dari Perak. Saya yang dengar apa bisnes anda perlukan, saya
+        yang bina, dan saya juga yang jawab WhatsApp.
+      </p>
+      <p>
+        Cerita dulu apa yang anda nak. Saya akan tanya beberapa soalan, kemudian bagi sebut harga ikut
+        kerja yang diperlukan.
+      </p>
+    </div>
+  </section>
+</Base>
