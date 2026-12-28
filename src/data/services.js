@@ -75,6 +75,7 @@ export const services = [
       "Halaman produk dengan gambar, pilihan dan harga",
       "Troli yang mengira jumlah order",
       "Mesej order yang lengkap terus ke WhatsApp",
+      "Bayaran online dan kurier boleh disambung bila perlu",
       "Susunan yang selesa digunakan di telefon",
     ],
     prepare: "Senarai produk, harga, gambar dan cara penghantaran.",

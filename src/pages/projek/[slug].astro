@@ -29,7 +29,7 @@ const schema = {
     <div>
       <h1>{p.name} <span class="kind">{p.kind}</span></h1>
       <p>{p.summary}</p>
-      <p><a class="button" href={p.link}>Buka projek</a></p>
+      {p.link && <p><a class="button" href={p.link}>Buka projek</a></p>}
     </div>
     <span class="shot" data-lens="image">
       <Image src={p.image} alt={p.alt} widths={[600, 900]} sizes="(min-width: 900px) 50vw, 88vw" loading="eager" />
