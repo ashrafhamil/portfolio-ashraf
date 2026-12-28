@@ -89,10 +89,10 @@ export const projects = [
       "Santuy BC menganjurkan sesi badminton sosial sekitar Kepong, Batu Caves, Selayang dan Gombak. Pemain tengok kalendar, pilih sesi dan tempah slot tanpa perlu daftar akaun.",
     features: [
       "Kalendar sesi dan baki slot",
-      "Tempah dan batal slot sendiri",
-      "Rekod kehadiran dan ganjaran",
-      "Ranking pemain dan liga mini",
-      "Kedai kecil untuk barang badminton",
+      "Tempah dan batal slot sendiri, tanpa akaun",
+      "Kumpul coin dan putar roda untuk hadiah",
+      "Mini liga dengan keputusan langsung",
+      "Panel admin untuk sesi, pemain dan kewangan",
     ],
   },
   {
