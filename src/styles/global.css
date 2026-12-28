@@ -379,7 +379,7 @@ html:not(.live) .hint,
 }
 
 .offers li + li {
-  margin-top: clamp(2rem, 6svh, 4rem);
+  margin-top: clamp(2rem, 4.5svh, 4rem);
 }
 
 .offers a {
@@ -388,7 +388,7 @@ html:not(.live) .hint,
 }
 
 .offers h3 {
-  font-size: clamp(2.4rem, 7.4vw, 7rem);
+  font-size: clamp(2.4rem, min(7.4vw, 9.5svh), 7rem);
   transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s;
 }
 

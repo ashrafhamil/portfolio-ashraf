@@ -3,7 +3,7 @@ import { site } from "../data/site.js";
 import { services } from "../data/services.js";
 
 const { selected = services[0].option } = Astro.props;
-const options = [...services.map((s) => s.option), "sistem lain"];
+const options = [...services.map((s) => s.option), "kerja lain"];
 const starter = `Hai Ashraf, saya nak tanya pasal ${selected} untuk bisnes saya di Perak.`;
 ---
 

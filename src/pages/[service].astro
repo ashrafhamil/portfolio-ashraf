@@ -10,7 +10,7 @@ export function getStaticPaths() {
 }
 
 const { s } = Astro.props;
-const examples = projects.filter((p) => p.service === s.slug);
+const examples = projects.filter((p) => p.services.includes(s.slug));
 const schema = {
   "@context": "https://schema.org",
   "@type": "Service",

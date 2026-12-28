@@ -33,6 +33,7 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - The display font is Mona Sans (OFL) cut to one width and weight, renamed as its licence requires.
 
 ## Content rules
+- Ashraf builds websites and systems. Give both equal weight in the hero, titles and services.
 - Copy is in Malay, addressed to small business owners in Perak/Ipoh (saya/anda).
 - Label unpaid or pitch work as "konsep" (Shay Ahmad is one, shown with permission). Do not invent prices, results or testimonials.
 - Check feature lists against the project's own repo. Teratak Paklong's repo is `amira-homestay`.

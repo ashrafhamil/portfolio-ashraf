@@ -20,6 +20,26 @@ export const services = [
     prepare: "Nama bisnes, senarai servis, beberapa gambar dan nombor WhatsApp.",
   },
   {
+    slug: "sistem-bisnes",
+    name: "Sistem bisnes",
+    option: "sistem bisnes",
+    title: "Buat Sistem Custom untuk Bisnes di Ipoh, Perak | Ashraf Hamil",
+    description:
+      "Sistem yang dibina ikut cara kerja bisnes anda di Ipoh dan Perak: rekod pelanggan, jualan, kewangan dan panel admin di satu tempat.",
+    heading: "Sistem custom untuk bisnes di Ipoh dan Perak",
+    short: "Rekod, pelanggan dan duit masuk di satu tempat. Dibina ikut cara anda bekerja.",
+    intro:
+      "Bila rekod bisnes bersepah dalam Excel, buku dan WhatsApp, anda habis masa mencari dan mengira semula. Saya bina sistem yang ikut langkah kerja anda, supaya semua orang tengok maklumat yang sama.",
+    suits: "Kelab, bengkel, pejabat, stor dan bisnes yang sudah tak muat dengan Excel.",
+    includes: [
+      "Panel admin untuk tambah, ubah dan cari rekod",
+      "Log masuk untuk bahagian yang tak patut dilihat orang luar",
+      "Ringkasan yang dikira sendiri daripada rekod anda",
+      "Boleh dibuka di telefon dan komputer",
+    ],
+    prepare: "Cerita langkah kerja anda sekarang, dan contoh Excel atau borang yang anda guna.",
+  },
+  {
     slug: "sistem-booking",
     name: "Sistem booking",
     option: "sistem booking",

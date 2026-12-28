@@ -11,7 +11,7 @@ export const projects = [
       "Website untuk Azmi & Co (Perak), firma penilaian dan pengurusan hartanah di Ipoh. Ada halaman servis, senarai hartanah dan borang pertanyaan.",
     name: "Azmi & Co (Perak)",
     kind: "Website syarikat hartanah di Ipoh",
-    service: "website-bisnes",
+    services: ["website-bisnes"],
     place: "Ipoh, Perak",
     link: "https://azmicoperaksdnbhd.com/",
     image: azmi,
@@ -30,12 +30,35 @@ export const projects = [
     ],
   },
   {
+    slug: "santuy-play",
+    description:
+      "Sistem tempahan slot untuk kelab badminton sosial. Pemain tengok kalendar, pilih sesi dan tempah slot tanpa perlu daftar akaun.",
+    name: "Santuy Play",
+    kind: "Sistem kelab badminton: slot, pemain dan kewangan",
+    services: ["sistem-bisnes", "sistem-booking"],
+    place: "KL dan Selangor",
+    link: "https://santuy-play.vercel.app/",
+    image: santuy,
+    alt: "Halaman utama Santuy BC dengan kalendar sesi badminton",
+    title: "Sistem tempahan slot badminton: Santuy Play",
+    summary: "Sistem tempahan slot, kehadiran dan ganjaran untuk kelab badminton sosial.",
+    about:
+      "Santuy BC menganjurkan sesi badminton sosial sekitar Kepong, Batu Caves, Selayang dan Gombak. Pemain tengok kalendar, pilih sesi dan tempah slot tanpa perlu daftar akaun.",
+    features: [
+      "Kalendar sesi dan baki slot",
+      "Tempah dan batal slot sendiri, tanpa akaun",
+      "Kumpul coin dan putar roda untuk hadiah",
+      "Mini liga dengan keputusan langsung",
+      "Panel admin untuk sesi, pemain dan kewangan",
+    ],
+  },
+  {
     slug: "norismiza",
     description:
       "Kedai online untuk sambal buah Norismiza dari Ipoh. Pelanggan pilih paket atau botol, masukkan dalam troli dan hantar order melalui WhatsApp.",
     name: "Norismiza",
     kind: "Kedai online sambal dari Ipoh",
-    service: "kedai-online",
+    services: ["kedai-online"],
     place: "Ipoh, Perak",
     link: "https://norismiza.vercel.app/",
     image: norismiza,
@@ -58,7 +81,7 @@ export const projects = [
     name: "Teratak Paklong",
     kind:
       "Sistem tempahan homestay",
-    service: "sistem-booking",
+    services: ["sistem-booking", "sistem-bisnes"],
     place: "Malaysia",
     link: "https://teratakpaklong.com/",
     image: teratak,
@@ -78,36 +101,13 @@ export const projects = [
     ],
   },
   {
-    slug: "santuy-play",
-    description:
-      "Sistem tempahan slot untuk kelab badminton sosial. Pemain tengok kalendar, pilih sesi dan tempah slot tanpa perlu daftar akaun.",
-    name: "Santuy Play",
-    kind: "Sistem tempahan slot badminton",
-    service: "sistem-booking",
-    place: "KL dan Selangor",
-    link: "https://santuy-play.vercel.app/",
-    image: santuy,
-    alt: "Halaman utama Santuy BC dengan kalendar sesi badminton",
-    title: "Sistem tempahan slot badminton: Santuy Play",
-    summary: "Sistem tempahan slot, kehadiran dan ganjaran untuk kelab badminton sosial.",
-    about:
-      "Santuy BC menganjurkan sesi badminton sosial sekitar Kepong, Batu Caves, Selayang dan Gombak. Pemain tengok kalendar, pilih sesi dan tempah slot tanpa perlu daftar akaun.",
-    features: [
-      "Kalendar sesi dan baki slot",
-      "Tempah dan batal slot sendiri, tanpa akaun",
-      "Kumpul coin dan putar roda untuk hadiah",
-      "Mini liga dengan keputusan langsung",
-      "Panel admin untuk sesi, pemain dan kewangan",
-    ],
-  },
-  {
     slug: "shay-ahmad",
     description:
       "Konsep landing page untuk ejen hartanah di Perak, Pulau Pinang dan Kedah. Pemilik rumah isi borang pendek dan sambung perbualan di WhatsApp.",
     name: "Shay Ahmad",
     kind:
       "Konsep landing page ejen hartanah",
-    service: "website-bisnes",
+    services: ["website-bisnes"],
     place: "Perak, Pulau Pinang dan Kedah",
     link: "https://shayahmad.vercel.app/",
     image: shay,
