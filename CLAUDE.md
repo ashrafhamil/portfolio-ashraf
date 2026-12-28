@@ -34,7 +34,8 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 
 ## Content rules
 - Copy is in Malay, addressed to small business owners in Perak/Ipoh (saya/anda).
-- Only list real client work. Do not invent prices, results or testimonials.
+- Label unpaid or pitch work as "konsep" (Shay Ahmad is one, shown with permission). Do not invent prices, results or testimonials.
+- Check feature lists against the project's own repo. Teratak Paklong's repo is `amira-homestay`.
 
 ## SEO
 - Every page needs a unique title and description, one h1, and alt text on images.

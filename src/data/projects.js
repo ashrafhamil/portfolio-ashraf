@@ -54,22 +54,27 @@ export const projects = [
   {
     slug: "teratak-paklong",
     description:
-      "Website untuk Teratak Paklong, homestay dan ruang acara. Pelawat tengok suasana tempat dahulu, kemudian terus ke halaman tempahan.",
+      "Sistem tempahan untuk Teratak Paklong, homestay dan ruang acara. Tetamu pilih tarikh dan unit yang kosong, pemilik urus semuanya di satu kalendar.",
     name: "Teratak Paklong",
-    kind: "Website dan tempahan homestay",
+    kind:
+      "Sistem tempahan homestay",
     service: "sistem-booking",
     place: "Malaysia",
     link: "https://teratakpaklong.com/",
     image: teratak,
     alt: "Halaman utama website Teratak Paklong, homestay dan ruang acara",
-    title: "Website tempahan homestay: Teratak Paklong",
-    summary: "Website untuk homestay dan ruang acara, dengan halaman tempahan sendiri.",
+    title:
+      "Sistem tempahan homestay: Teratak Paklong",
+    summary:
+      "Sistem tempahan untuk homestay dan ruang acara, lengkap dengan kalendar untuk pemilik.",
     about:
-      "Teratak Paklong ialah homestay dan ruang acara. Website ini menunjukkan suasana tempatnya dahulu, kemudian membawa pelawat terus ke halaman tempahan.",
+      "Teratak Paklong ialah homestay dan ruang acara. Tetamu semak tarikh yang masih kosong, pilih unit dan teruskan tempahan melalui WhatsApp. Pemilik nampak semua tempahan dalam satu kalendar, dan dua tempahan yang sudah disahkan tak boleh bertindih.",
     features: [
-      "Gambar tempat sebagai perkara pertama yang dilihat",
-      "Halaman tempahan yang berasingan",
-      "Domain sendiri",
+      "Semak tarikh kosong untuk setiap unit",
+      "Tempahan disambung ke WhatsApp pemilik",
+      "Kalendar tempahan untuk pemilik",
+      "Pemilik boleh tambah tempahan sendiri",
+      "Galeri dan halaman pakej acara",
     ],
   },
   {
@@ -98,18 +103,21 @@ export const projects = [
   {
     slug: "shay-ahmad",
     description:
-      "Landing page untuk ejen hartanah di Perak, Pulau Pinang dan Kedah. Pemilik rumah isi borang pendek dan sambung perbualan di WhatsApp.",
+      "Konsep landing page untuk ejen hartanah di Perak, Pulau Pinang dan Kedah. Pemilik rumah isi borang pendek dan sambung perbualan di WhatsApp.",
     name: "Shay Ahmad",
-    kind: "Landing page ejen hartanah",
+    kind:
+      "Konsep landing page ejen hartanah",
     service: "website-bisnes",
     place: "Perak, Pulau Pinang dan Kedah",
     link: "https://shayahmad.vercel.app/",
     image: shay,
     alt: "Landing page Shay Ahmad dengan borang anggaran harga rumah",
-    title: "Landing page ejen hartanah Perak: Shay Ahmad",
-    summary: "Landing page untuk ejen hartanah mengumpul permintaan anggaran harga rumah.",
+    title:
+      "Konsep landing page ejen hartanah: Shay Ahmad",
+    summary:
+      "Projek konsep untuk ejen hartanah yang nak kumpul permintaan anggaran harga rumah.",
     about:
-      "Shay Ahmad ialah ejen hartanah yang meliputi Perak, Pulau Pinang dan Kedah. Halaman ini ada satu tugas: pemilik rumah isi borang pendek untuk dapatkan anggaran harga, dan perbualan bersambung di WhatsApp.",
+      "Ini projek konsep, dipaparkan dengan izin Shay Ahmad, ejen hartanah yang meliputi Perak, Pulau Pinang dan Kedah. Halaman ini ada satu tugas: pemilik rumah isi borang pendek untuk dapatkan anggaran harga, dan perbualan bersambung di WhatsApp.",
     features: [
       "Borang pendek yang bersambung ke WhatsApp",
       "Penerangan langkah demi langkah selepas borang dihantar",
