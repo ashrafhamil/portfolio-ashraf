@@ -73,7 +73,7 @@ async function boot() {
       root.classList.remove("live");
       root.classList.add("flat");
     },
-    onEvent: (_, hole) => sound?.near(hole.r),
+    onEvent: react,
   });
   } catch (error) {
     console.warn(error);
@@ -84,15 +84,62 @@ async function boot() {
 }
 canvas.addEventListener("webglcontextrestored", boot);
 
-// Holding the hole pulls harder; letting go sends out a wave.
+function react(event, value, pulled) {
+  if (event === "frame") {
+    sound?.near(value.r);
+    dragWords(pulled);
+    root.classList.toggle("blast", pulled.area !== 0);
+  } else if (event === "collapse") {
+    sound?.collapse(value);
+  } else {
+    sound?.boom(value, event === "explode");
+    if (event === "explode") navigator.vibrate?.([120, 40, 60]);
+  }
+}
+
+// The canvas swallows its own words. These are the ordinary ones on top, moved by the same rule.
+let words = [];
+function gatherWords() {
+  dropWords();
+  const all = [...document.querySelectorAll("main :is(p, h2, h3, dl, form, .job)")];
+  words = all
+    .filter((el) => !el.querySelector("[data-lens]") && !el.closest("[data-lens]") && !all.some((o) => o !== el && o.contains(el)))
+    .map((el) => {
+      const box = el.getBoundingClientRect();
+      return { el, box, x: box.left + box.width / 2, y: box.top + box.height / 2, scroll: scrollY };
+    })
+    .filter(({ box }) => box.width && box.bottom > 0 && box.top < innerHeight);
+}
+
+function dropWords() {
+  for (const { el } of words) el.style.transform = "";
+  words = [];
+}
+
+function dragWords({ x, y, unit, area, swirl }) {
+  if (!words.length) return;
+  if (area === 0 && !press) return dropWords();
+  for (const word of words) {
+    const wx = word.x;
+    const wy = word.y + word.scroll - scrollY;
+    const dx = wx - x;
+    const dy = wy - y;
+    const far = Math.max(1, Math.hypot(dx, dy));
+    const now = Math.sqrt(Math.max(0, far * far - area * unit * unit));
+    const turn = swirl / (0.6 + now / unit);
+    const c = (Math.cos(turn) * now) / far;
+    const s = (Math.sin(turn) * now) / far;
+    const size = Math.min(1.15, Math.pow(now / far, 0.8));
+    word.el.style.transform = `translate(${x + dx * c - dy * s - wx}px, ${y + dx * s + dy * c - wy}px) rotate(${turn}rad) scale(${size})`;
+  }
+}
+
+// Hold the hole and it eats the page. Let go and it blows up.
 let press = null;
 function release() {
   if (!press) return;
   clearTimeout(press.timer);
-  if (press.held) {
-    const strength = stage?.grip(false) ?? 0;
-    sound?.boom(Math.min(1, 0.35 + strength));
-  }
+  if (press.held) stage?.grip(false);
   press = null;
 }
 
@@ -111,12 +158,17 @@ addEventListener("pointerdown", (e) => {
       if (!press) return;
       press.held = true;
       if (!playing && store.get() === null) setSound(true, false);
-      stage?.grip(true);
+      if (!stage?.grip(true)) return;
+      gatherWords();
       sound?.pull();
+      navigator.vibrate?.([10, 260, 12, 200, 14, 150, 16, 110, 18, 80, 20, 60, 22, 45, 24, 35, 26, 30, 28, 25, 30]);
     },
     e.pointerType === "mouse" ? 0 : 140
   );
 });
+// A long hold must not turn into a scroll, a menu or a text selection.
+addEventListener("contextmenu", (e) => press && e.preventDefault());
+const keepStill = (e) => press?.held && e.cancelable && e.preventDefault();
 addEventListener("pointerup", release);
 addEventListener("pointercancel", release);
 addEventListener("blur", release);
@@ -176,6 +228,8 @@ document.addEventListener("astro:after-swap", () => {
 });
 
 document.addEventListener("astro:page-load", () => {
+  words = [];
+  document.querySelector(".hero")?.addEventListener("touchmove", keepStill, { passive: false });
   paintToggle();
   paintMotion();
   document.querySelectorAll("[data-reveal]").forEach((el) => seen.observe(el));

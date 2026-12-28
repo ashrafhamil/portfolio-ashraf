@@ -9,7 +9,7 @@ void main() {
 export const diskFragment = `#version 300 es
 precision highp float;
 uniform vec2 uHole;
-uniform float uRadius, uTime, uTilt, uRoll, uGlow, uFront;
+uniform float uRadius, uTime, uTilt, uRoll, uGlow, uFront, uHeat;
 uniform int uSteps;
 out vec4 outColor;
 
@@ -68,7 +68,8 @@ vec4 shade(vec3 p, vec3 dir) {
 
   vec3 orbit = normalize(vec3(-p.z, 0.0, p.x));
   float beam = pow(1.0 - 0.52 * dot(orbit, dir) * inversesqrt(r * 0.42), 2.6);
-  vec3 light = ramp(t) * density * beam * mix(4.3, 1.5, smoothstep(0.0, 0.5, t));
+  vec3 hot = mix(vec3(0.92, 0.96, 1.0), vec3(0.16, 0.34, 1.0), smoothstep(0.0, 0.5, t)) * mix(0.3, 1.1, gas * gas);
+  vec3 light = mix(ramp(t), hot, uHeat) * density * beam * mix(4.3, 1.5, smoothstep(0.0, 0.5, t));
   return vec4(light * uGlow, clamp(density * 1.25, 0.0, 0.96));
 }
 
@@ -156,6 +157,12 @@ uniform vec2 uInfo[${LAYERS}]; // opacity, mip level
 uniform vec4 uDuckAt; // centre, size, in front
 uniform vec4 uDuckPull; // direction to the hole, stretch, opacity
 uniform vec3 uRipple; // radius, width, strength
+// Holding the hole. These use uUnit, the resting radius, so they survive the collapse.
+uniform float uUnit, uRoll, uShade;
+uniform vec2 uShake;
+uniform vec4 uFall; // swallowed area, swirl, speed line travel, speed line strength (negative flies out)
+uniform vec4 uNova; // flash, dimmed sky, jets, heat
+uniform vec2 uCloud; // radius, strength
 out vec4 outColor;
 
 float hash(vec2 p) {
@@ -210,32 +217,107 @@ vec4 duck(vec2 at) {
   return c;
 }
 
+// Everything slides towards the hole and is gone once it gets there.
+vec2 fall(vec2 q) {
+  float r = max(length(q), 0.001);
+  float a = uFall.y / (0.6 + r);
+  float c = cos(a), s = sin(a);
+  return mat2(c, s, -s, c) * q / r * sqrt(max(r * r + uFall.x, 0.0));
+}
+
+float lines(vec2 q, float lanes, float seed) {
+  float r = length(q);
+  float depth = log(r + 0.001);
+  float a = (atan(q.y, q.x) / 6.28318 + 0.5) * lanes + depth * (uFall.w > 0.0 ? 7.0 : 0.0);
+  float lane = mod(floor(a), lanes);
+  float y = depth * 1.3 + uFall.z * (0.6 + hash(vec2(lane, seed))) + hash(vec2(seed, lane)) * 19.0;
+  float along = fract(y);
+  float head = uFall.w > 0.0 ? along : 1.0 - along;
+  float width = (fract(a) - 0.5) * 6.28318 / lanes * r / (0.012 + 0.004 * r);
+  return step(hash(vec2(lane + seed, floor(y))), 0.5) * exp(-width * width)
+    * smoothstep(0.0, 0.05, head) * pow(1.0 - head, 2.5);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+// Two beams out of the poles.
+vec3 jets(vec2 q) {
+  float c = cos(uRoll), s = sin(uRoll);
+  q = mat2(c, -s, s, c) * q;
+  float y = abs(q.y);
+  float w = 0.09 + 0.055 * y;
+  float x = q.x / w;
+  float knots = 0.55 + 0.9 * noise(vec2(q.x * 3.0, y * 1.1 - uTime * 16.0));
+  float beam = (exp(-x * x * 2.5) * 2.4 + exp(-x * x * 0.16) * 0.4) * knots;
+  return mix(vec3(0.85, 0.93, 1.0), vec3(0.36, 0.42, 1.0), smoothstep(0.0, 7.0, y))
+    * beam * smoothstep(1.0, 1.7, y) * exp(-y * 0.16);
+}
+
+// What is left after the blast.
+vec3 cloud(vec2 q) {
+  float r = length(q);
+  vec2 dir = q / max(r, 0.001);
+  float t = r / uCloud.x;
+  if (t > 1.5) return vec3(0.0);
+  vec2 p = dir * (2.0 + t * 1.6);
+  p += (vec2(noise(p * 1.7 + 3.0), noise(p * 1.7 + 31.0)) - 0.5) * 1.6;
+  float broad = noise(p * 1.4 + 4.0);
+  float ridge = 0.0, size = 0.5;
+  for (int i = 0; i < 4; i++) {
+    p = mat2(0.8, 0.6, -0.6, 0.8) * p * 1.95 + 7.0;
+    float n = 1.0 - abs(noise(p) * 2.0 - 1.0);
+    ridge += n * n * size;
+    size *= 0.55;
+  }
+  float thread = smoothstep(0.42, 0.95, ridge);
+  float d = (t - 0.72 - broad * 0.36) / 0.17;
+  float shell = exp(-d * d);
+  float inside = smoothstep(0.1, 0.9, t) * (1.0 - smoothstep(0.75, 1.15, t));
+  vec3 tint = mix(vec3(0.34, 0.2, 0.95), vec3(0.95, 0.22, 0.42), smoothstep(0.25, 0.6, broad));
+  tint = mix(tint, vec3(1.0, 0.72, 0.42), smoothstep(0.55, 0.85, broad) * 0.8 + thread * 0.25);
+  return tint * (shell * (0.1 + thread * 1.1) + inside * thread * 0.4);
+}
+
 void main() {
-  vec2 at = gl_FragCoord.xy;
+  vec2 at = gl_FragCoord.xy + uShake;
   vec2 q = (at - uHole) / uRadius;
   float r = length(q);
+  vec2 u = (at - uHole) / uUnit;
+  float ur = length(u);
   float wave = 0.0;
   if (uRipple.z > 0.0) {
-    float w = (r - uRipple.x) / uRipple.y;
+    float w = (ur - uRipple.x) / uRipple.y;
     wave = exp(-w * w) * sin(w * 3.2) * uRipple.z;
   }
-  vec2 warp = r > 0.001 ? q / r * wave : vec2(0.0);
+  vec2 warp = ur > 0.001 ? u / ur * wave * uUnit : vec2(0.0);
+  vec2 f = uFall.x == 0.0 ? q : fall(u) * (uUnit / uRadius);
 
-  vec2 g = uHole + (bend(q, uLens) + warp) * uRadius;
+  vec2 g = uHole + bend(f, uLens) * uRadius + warp;
   vec3 color = vec3(0.012, 0.006, 0.026);
   vec2 sky = g / uScale;
   color += stars(sky, 34.0, 0.13) + stars(sky + 517.0, 90.0, 0.16) * 1.5;
 
-  float split = 0.035 * uLens * exp(-r * 0.55) + abs(wave) * 0.05;
+  float split = 0.035 * uLens * exp(-r * 0.55) + min(abs(wave) * 0.05, 0.2);
   vec4 cg = behind(g);
   vec4 cr = cg, cb = cg;
   if (split > 0.004) {
-    cr = behind(uHole + (bend(q, uLens * (1.0 - split)) + warp * 0.9) * uRadius);
-    cb = behind(uHole + (bend(q, uLens * (1.0 + split)) + warp * 1.1) * uRadius);
+    cr = behind(uHole + bend(f, uLens * (1.0 - split)) * uRadius + warp * 0.9);
+    cb = behind(uHole + bend(f, uLens * (1.0 + split)) * uRadius + warp * 1.1);
   }
   // The second image inside the ring is tiny, so let it melt away.
   float outside = smoothstep(1.25, 1.8, r);
   color = color * (1.0 - vec3(cr.a, cg.a, cb.a) * outside) + vec3(cr.r, cg.g, cb.b) * outside;
+
+  if (uFall.w != 0.0) {
+    float glow = lines(u, 90.0, 3.0) + lines(u, 150.0, 41.0) * 0.7;
+    vec3 tint = mix(vec3(1.0, 0.8, 0.55), vec3(0.62, 0.6, 1.0), smoothstep(1.0, 6.0, ur));
+    color += tint * glow * abs(uFall.w);
+  }
+  if (uCloud.y > 0.0) color += cloud(u) * uCloud.y;
 
   if (uDuckPull.w > 0.0 && uDuckAt.w < 0.5) {
     vec4 d = duck(mix(at, g, 0.12));
@@ -249,15 +331,25 @@ void main() {
   vec3 light = disk.rgb + bloom;
   // Light that nearly orbits the hole piles up into a thin bright ring.
   float rim = (r - 1.02) * 34.0 * clamp(uRadius / uScale / 130.0, 1.0, 3.0);
-  light += vec3(1.0, 0.74, 0.46) * exp(-rim * rim) * 1.3 * uGlow;
+  light += mix(vec3(1.0, 0.74, 0.46), vec3(0.8, 0.9, 1.0), uNova.w) * exp(-rim * rim) * 1.3 * uGlow;
+  if (uNova.z > 0.0) light += jets(q) * uNova.z;
+  light *= 1.0 - uShade;
+  color *= 1.0 - uShade;
   light = 1.0 - exp(-light * 1.15);
-  color *= smoothstep(1.0, 1.14, r);
+  color *= smoothstep(1.0, 1.14, r) * (1.0 - uNova.y);
   color = color * (1.0 - disk.a) * (1.0 - light * 0.6) + light;
 
   if (uDuckPull.w > 0.0 && uDuckAt.w > 0.5) {
     vec4 d = duck(at);
     color = color * (1.0 - d.a) + d.rgb;
   }
+
+  float front = (ur - uRipple.x) / uRipple.y;
+  color += vec3(1.0, 0.82, 0.66) * exp(-front * front * 7.0) * min(uRipple.z * 0.16, 0.5);
+  // The shadow turns black again before the rest of the flash is gone.
+  vec3 flash = uNova.x * mix(vec3(0.42, 0.2, 0.44), vec3(1.0, 0.95, 0.86), exp(-ur * 0.28));
+  flash *= mix(smoothstep(0.98, 1.2, r), 1.0, smoothstep(0.55, 0.95, uNova.x));
+  color = 1.0 - (1.0 - color) * (1.0 - flash);
 
   color += (hash(at + fract(uTime) * 61.0) - 0.5) / 160.0;
   outColor = vec4(color, 1.0);

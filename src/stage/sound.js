@@ -166,9 +166,84 @@ export function createSound(ctx = new AudioContext()) {
     s.stop(at + seconds + 0.05);
   }
 
+  // Rises for as long as the hole is held.
+  let riser = null;
+  function rise(at) {
+    cut(at);
+    const out = gain(0);
+    out.connect(effects);
+    out.gain.setValueAtTime(0.05, at);
+    out.gain.exponentialRampToValueAtTime(0.5, at + 2.6);
+    const low = ctx.createOscillator();
+    low.type = "sawtooth";
+    low.frequency.setValueAtTime(34, at);
+    low.frequency.exponentialRampToValueAtTime(150, at + 4.2);
+    const dark = filter("lowpass", 90, 6);
+    dark.frequency.setValueAtTime(90, at);
+    dark.frequency.exponentialRampToValueAtTime(1900, at + 4.2);
+    low.connect(dark).connect(out);
+    const wind = ctx.createBufferSource();
+    wind.buffer = hiss;
+    wind.loop = true;
+    const band = filter("bandpass", 140, 1.6);
+    band.frequency.setValueAtTime(140, at);
+    band.frequency.exponentialRampToValueAtTime(4200, at + 4.2);
+    wind.connect(band).connect(out);
+    // The throb speeds up as it fills.
+    const throb = ctx.createOscillator();
+    const depth = gain(0.04);
+    depth.gain.setValueAtTime(0.04, at);
+    depth.gain.linearRampToValueAtTime(0.2, at + 2.6);
+    throb.frequency.setValueAtTime(2.5, at);
+    throb.frequency.exponentialRampToValueAtTime(19, at + 3.4);
+    throb.connect(depth).connect(out.gain);
+    for (const node of [low, wind, throb]) node.start(at);
+    riser = { out, dark, band, nodes: [low, wind, throb] };
+    music.gain.cancelScheduledValues(at);
+    music.gain.setTargetAtTime(0.1, at, 0.9);
+  }
+
+  function cut(at, seconds = 0.04) {
+    if (!riser) return;
+    const { out, band, dark, nodes } = riser;
+    riser = null;
+    for (const p of [band.frequency, dark.frequency]) {
+      p.cancelScheduledValues(at);
+      p.setTargetAtTime(7000, at, seconds * 0.6);
+    }
+    out.gain.cancelScheduledValues(at);
+    out.gain.setTargetAtTime(0.0001, at + seconds * 0.8, 0.015);
+    for (const node of nodes) node.stop(at + seconds + 0.2);
+  }
+
+  function blast(at, power) {
+    const hit = gain(power * 0.55);
+    hit.connect(effects);
+    tone("sine", 120, 22, at, 0.004, 0.12, 3.2, 1, hit);
+    tone("triangle", 62, 31, at, 0.004, 0.05, 1.6, 0.5, hit);
+    const s = ctx.createBufferSource();
+    s.buffer = hiss;
+    s.loop = true;
+    const body = filter("lowpass", 6000, 0.4);
+    body.frequency.setValueAtTime(7000, at);
+    body.frequency.exponentialRampToValueAtTime(90, at + 2.6);
+    const g = gain(0);
+    g.gain.setValueAtTime(0.9, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 3);
+    s.connect(body).connect(g).connect(hit);
+    g.connect(hall);
+    s.start(at);
+    s.stop(at + 3.1);
+    // Sparks settling after the blast.
+    for (let i = 0; i < 9; i++) {
+      const f = BELLS[Math.floor(Math.random() * BELLS.length)] * 2;
+      tone("sine", f, f, at + 0.5 + i * 0.17 + Math.random() * 0.1, 0.004, 0, 1.6, 0.07 * (1 - i / 12), hit);
+    }
+  }
+
   let on = false;
-  const play = (fn) => (value) => {
-    if (on && ctx.state === "running") fn(ctx.currentTime + 0.01, value);
+  const play = (fn) => (...values) => {
+    if (on && ctx.state === "running") fn(ctx.currentTime + 0.01, ...values);
   };
 
   return {
@@ -204,8 +279,17 @@ export function createSound(ctx = new AudioContext()) {
       muffle.frequency.setTargetAtTime(open, ctx.currentTime, 0.4);
     },
     tick: play((at, step = 0) => tone("sine", BELLS[step % BELLS.length], BELLS[step % BELLS.length], at, 0.003, 0, 0.16, 0.05, effects)),
-    pull: play((at) => rush(at, 90, 900, 1.4, 0.4)),
-    boom: play((at, strength = 1) => {
+    pull: play(rise),
+    // A quick gulp, then silence until the blast.
+    collapse: play((at, seconds) => {
+      cut(at, seconds * 0.7);
+      music.gain.setTargetAtTime(0.0001, at, 0.05);
+    }),
+    boom: play((at, strength = 1, big = false) => {
+      cut(at);
+      music.gain.cancelScheduledValues(at);
+      music.gain.setTargetAtTime(0.5, at + (big ? 1.4 : 0), big ? 1.2 : 0.3);
+      if (big) return blast(at, strength);
       tone("sine", 95, 27, at, 0.008, 0.05, 1.7, 0.6 * strength, effects);
       rush(at, 700, 70, 0.9, 0.35 * strength);
     }),

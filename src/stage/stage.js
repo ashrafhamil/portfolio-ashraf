@@ -2,6 +2,8 @@ import { quadVertex, diskFragment, bloomFragment, viewFragment, LAYERS } from ".
 
 const LENS = 2.4;
 const ROLL = -0.24;
+const CHARGE_TIME = 2.6;
+const LIMIT = 4.2; // held this long, it blows by itself
 const LEVELS = [
   { dpr: 2, pixels: 900000, steps: 110 },
   { dpr: 1.5, pixels: 800000, steps: 96 },
@@ -61,8 +63,14 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   const hole = { x: 0.5, y: 0.45, r: 0.15, tilt: 0.16, front: 1, glow: 1, duck: 0 };
   let settled = false;
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
-  const grip = { on: false, amount: 0, speed: 0 };
-  const ripple = { age: 99, strength: 0 };
+  // Holding feeds the hole until it swallows the page. Letting go makes it collapse, then explode.
+  const grip = { on: false, held: 0, charge: 0 };
+  const nova = { age: 99, power: 0, fuse: 0, lit: false };
+  const spring = { size: 1, sizeSpeed: 0, sink: 0, sinkSpeed: 0 };
+  let spin = 20;
+  let travel = 0;
+  const pulled = { x: 0, y: 0, unit: 1, area: 0, swirl: 0 };
+  const ripple = { age: 99, strength: 0, speed: 7 };
   const duck = { angle: 2.2, orbit: 9, fall: 0, wait: 0, x: 0, y: 0, size: 0 };
 
   function resize() {
@@ -204,6 +212,67 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     return list.sort((a, b) => a.far - b.far).slice(0, LAYERS);
   }
 
+  function stepGrip(dt) {
+    nova.age += dt;
+    if (grip.on) {
+      grip.held += dt;
+      grip.charge = Math.min(1, grip.charge + dt / CHARGE_TIME);
+      if (grip.charge > 0.3) feedDuck();
+      if (grip.held > LIMIT) letGo();
+    } else if (nova.lit && nova.age >= nova.fuse) explode();
+    else if (!nova.lit) grip.charge *= Math.exp(-dt * 5);
+
+    const c = grip.charge;
+    if (grip.on || nova.lit) {
+      const ease = 1 - Math.exp(-dt * 9);
+      spring.size = nova.lit
+        ? nova.from * (1 - 0.96 * Math.pow(crush(), 3))
+        : mix(spring.size, 1 + c * 0.85, ease);
+      spring.sink = mix(spring.sink, Math.pow(c, 1.4), ease);
+      spring.sizeSpeed = spring.sinkSpeed = 0;
+    } else {
+      spring.sizeSpeed += ((1 - spring.size) * 70 - spring.sizeSpeed * 7) * dt;
+      spring.size = Math.max(0.04, spring.size + spring.sizeSpeed * dt);
+      spring.sinkSpeed += (-spring.sink * 26 - spring.sinkSpeed * 7) * dt;
+      spring.sink += spring.sinkSpeed * dt;
+      if (Math.abs(spring.sink) < 0.002 && Math.abs(spring.sinkSpeed) < 0.01) spring.sink = spring.sinkSpeed = 0;
+    }
+
+    const blast = after();
+    spin += dt * (1 + c * c * 7 + (nova.lit ? 8 : 0) + 4 * blast * Math.exp(-since() * 1.2));
+    travel += dt * (blast > 0 && !grip.on ? -5.5 * Math.exp(-since() * 1.3) : 0.5 + c * 2.2 + (nova.lit ? 5 : 0));
+  }
+
+  // Seconds since the blast, and its power while it still shows.
+  const since = () => nova.age - nova.fuse;
+  const after = () => (!nova.lit && since() >= 0 && since() < 5 ? nova.power : 0);
+  // The collapse ends a little early, so there is a moment of black.
+  const crush = () => clamp(nova.age / (nova.fuse * 0.74), 0, 1);
+  const busy = () => grip.on || nova.lit || after() > 0;
+
+  function letGo() {
+    if (!grip.on) return;
+    grip.on = false;
+    const power = grip.charge;
+    if (power < 0.2) {
+      ping(0.35 + power * 2);
+      onEvent("tap", 0.35 + power);
+      return;
+    }
+    Object.assign(nova, { age: 0, power, fuse: 0.2 + power * 0.32, lit: true, from: spring.size });
+    onEvent("collapse", nova.fuse);
+  }
+
+  function explode() {
+    nova.lit = false;
+    nova.age = nova.fuse;
+    grip.charge = 0;
+    Object.assign(spring, { size: 0.04, sizeSpeed: 9, sink: -0.55 * nova.power, sinkSpeed: 0 });
+    ping(1.2 + nova.power * 2.6, 13);
+    if (duck.wait > 0) duck.wait = 0.9;
+    onEvent("explode", nova.power);
+  }
+
   function step(dt) {
     const to = goal();
     const ease = settled ? 1 - Math.exp(-dt * 6) : 1;
@@ -214,9 +283,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     pointer.sx = mix(pointer.sx, pointer.x, drag);
     pointer.sy = mix(pointer.sy, pointer.y, drag);
 
-    const pull = grip.on ? 1 : 0;
-    grip.speed += ((pull - grip.amount) * (grip.on ? 5 : 90) - grip.speed * (grip.on ? 4 : 7)) * dt;
-    grip.amount = clamp(grip.amount + grip.speed * dt, -0.4, 1.2);
+    stepGrip(dt);
     ripple.age += dt;
 
     if (duck.wait > 0) {
@@ -229,7 +296,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
       if (duck.fall >= 1) {
         duck.wait = 4;
         duck.fall = 0;
-        ping(0.5);
+        if (!grip.on) ping(0.5);
       }
     } else {
       duck.angle += dt * 0.32;
@@ -240,25 +307,38 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   function draw() {
     const intro = still ? 1 : clamp((clock - started) / 2.6, 0, 1);
     const open = 1 - Math.pow(1 - intro, 4);
-    const squeeze = grip.amount;
+    const fed = grip.charge;
+    const t0 = since();
+    const blast = after();
+    const collapse = nova.lit ? crush() : 0;
     const least = Math.min(width, height);
     const near = clamp(1 - hole.r, 0, 1);
-    const radius = hole.r * least * scale * mix(0.92, 1, open) * (1 + squeeze * 0.42);
+    const unit = hole.r * least * scale * mix(0.92, 1, open);
+    const radius = unit * spring.size;
     const hx = (hole.x * width + pointer.sx * 14 * near) * scale;
     const hy = (height - hole.y * height - pointer.sy * 10 * near) * scale;
-    const lens = LENS * (1 + (1 - open) * 7 + squeeze * 2.6);
+    const lens = LENS * (1 + (1 - open) * 7 + fed * 2);
     const tilt = hole.tilt + pointer.sy * 0.05 * near;
     const q = LEVELS[level];
+    const heat = Math.max(smooth(clamp(fed * 1.25 - 0.25, 0, 1)) * 0.85, blast * 0.9 * Math.exp(-Math.max(0, t0) * 1.1));
+
+    // How much of the page has gone in, measured to the farthest corner.
+    const reach = Math.hypot(Math.max(hx, canvas.width - hx), Math.max(hy, canvas.height - hy)) / unit;
+    const area = Math.sign(spring.sink) * Math.pow(spring.sink * reach * 1.05, 2);
+    const swirl = spring.sink * 3.4;
+    Object.assign(pulled, { x: hx / scale, y: height - hy / scale, unit: unit / scale, area, swirl });
+    const jolt = (Math.pow(fed, 3) * 4 * (grip.on ? 1 : 0) + blast * 20 * Math.exp(-Math.max(0, t0) * 3.6)) * scale;
 
     // 1. Disk
     let t = targets.disk;
     begin(programs.disk, t);
     set2("uHole", hx * disk, hy * disk);
     set1("uRadius", radius * disk);
-    set1("uTime", clock);
+    set1("uTime", spin);
+    set1("uHeat", heat);
     set1("uTilt", tilt);
     set1("uRoll", ROLL + pointer.sx * 0.03 * near);
-    set1("uGlow", hole.glow * mix(1.25, 1, open) * (1 + Math.max(0, squeeze) * 0.7));
+    set1("uGlow", hole.glow * mix(1.25, 1, open) * (1 + fed * 0.35 + blast * 0.8 * Math.exp(-Math.max(0, t0) * 1.6)));
     set1("uFront", hole.front);
     gl.uniform1i(at("uSteps"), q.steps);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -297,9 +377,26 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     gl.uniform4fv(at("uRect"), rects);
     gl.uniform2fv(at("uInfo"), info);
 
+    set1("uUnit", unit);
+    set1("uRoll", ROLL);
+    set1("uShade", 1 - Math.pow(1 - Math.pow(collapse, 4), 2));
+    set2("uShake", Math.sin(clock * 71) * jolt, Math.sin(clock * 83 + 1.7) * jolt);
+    const inward = smooth(clamp(fed * 1.6, 0, 1)) * (1 - collapse * 0.5);
+    const outward = blast * 2.2 * Math.exp(-Math.max(0, t0) * 1.7);
+    const speedLines = grip.on || nova.lit ? inward : outward > 0.01 ? -outward : inward;
+    gl.uniform4f(at("uFall"), area, swirl, travel, still ? 0 : speedLines);
+    gl.uniform4f(
+      at("uNova"),
+      blast * Math.exp(-Math.max(0, t0) * 5.5),
+      fed * fed * 0.45,
+      nova.lit ? (1 - collapse) * fed * 1.6 : smooth(clamp((fed - 0.45) / 0.55, 0, 1)) * 1.5 + blast * 2 * Math.exp(-Math.max(0, t0) * 1.5),
+      heat
+    );
+    set2("uCloud", 0.3 + reach * 1.15 * (1 - Math.exp(-Math.max(0, t0) * 1.5)), blast * 1.5 * Math.exp(-Math.max(0, t0)) * clamp(5 - t0, 0, 1));
+
     const age = ripple.age;
     const live = age < 2.2 && !still;
-    gl.uniform3f(at("uRipple"), 0.6 + age * 7, 0.5 + age * 0.5, live ? ripple.strength * Math.exp(-age * 1.9) : 0);
+    gl.uniform3f(at("uRipple"), 0.6 + age * ripple.speed, 0.5 + age * (ripple.speed > 7 ? 1.6 : 0.5), live ? ripple.strength * Math.exp(-age * 1.9) : 0);
 
     const wide = duck.orbit * radius;
     // Side by side words: orbit over the poles, through the gap. Stacked words: orbit around the waist.
@@ -317,7 +414,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     const depth = 1 + toward * 0.22;
     const size = clamp(radius * 0.36, 26 * scale, 74 * scale) * depth * (1 - duck.fall * 0.55);
     const len = Math.hypot(dx, dy) || 1;
-    const shown = duck.wait > 0 ? 0 : open * clamp(hole.duck * 2 - 1, 0, 1);
+    const shown = duck.wait > 0 ? 0 : (1 - collapse) * open * clamp(hole.duck * 2 - 1, 0, 1);
     duck.x = (hx + dx) / scale;
     duck.y = height - (hy + dy) / scale;
     duck.size = shown > 0.5 ? size / scale : 0;
@@ -369,7 +466,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     if (dead) return;
     step(dt);
     draw();
-    onEvent("frame", hole);
+    onEvent("frame", hole, pulled);
     if (still) return;
     cancelAnimationFrame(raf); // wake() may have queued one while this frame ran
     raf = requestAnimationFrame(frame);
@@ -377,6 +474,10 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
 
   // Trade sharpness for speed until frames arrive on time.
   function watch(ms) {
+    if (busy()) {
+      slow = { sum: 0, count: 0 };
+      return;
+    }
     stalls = ms > 400 ? stalls + 1 : 0;
     if (stalls === 1) return;
     slow.sum += ms;
@@ -409,8 +510,16 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     }
   }
 
-  function ping(strength = 1) {
+  function feedDuck() {
+    if (duck.fall > 0 || duck.wait > 0 || still) return false;
+    duck.from = duck.orbit;
+    duck.fall = 0.001;
+    return true;
+  }
+
+  function ping(strength = 1, speed = 7) {
     ripple.age = 0;
+    ripple.speed = speed;
     ripple.strength = strength;
   }
 
@@ -450,21 +559,19 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
       pointer.y = (y / height) * 2 - 1;
     },
     grip(on) {
-      if (still || grip.on === on) return;
-      grip.on = on;
-      if (!on) ping(clamp(grip.amount, 0.25, 1) * 1.1);
-      return grip.amount;
-    },
-    overDuck: (x, y) => duck.size > 0 && Math.hypot(x - duck.x, y - duck.y) < Math.max(24, duck.size * 0.7),
-    feedDuck() {
-      if (duck.fall > 0 || duck.wait > 0 || still) return false;
-      duck.from = duck.orbit;
-      duck.fall = 0.001;
+      if (!on) return letGo();
+      if (still || grip.on || nova.lit) return false;
+      Object.assign(grip, { on: true, held: 0 });
       return true;
     },
+    overDuck: (x, y) => duck.size > 0 && Math.hypot(x - duck.x, y - duck.y) < Math.max(24, duck.size * 0.7),
+    feedDuck,
     setStill(value) {
       still = value;
       Object.assign(pointer, { x: 0, y: 0 });
+      Object.assign(grip, { on: false, charge: 0 });
+      Object.assign(nova, { age: 99, lit: false });
+      Object.assign(spring, { size: 1, sizeSpeed: 0, sink: 0, sinkSpeed: 0 });
       wake();
     },
     get hole() {

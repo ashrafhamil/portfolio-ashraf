@@ -29,6 +29,7 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - Root classes: `live` (WebGL running), `flat` (no WebGL, too slow, or script failed: shows `public/black-hole.webp`), `calm` (motion stopped by the visitor or by reduced motion).
 - `watch()` in `stage.js` lowers sharpness when frames are late. Do not queue frames outside `wake()` and `frame()`.
 - Sound is off until the visitor presses Bunyi or holds the hole. Browsers block it before a tap.
+- Holding the hole charges it for 2.6 s (`stepGrip()` in `stage.js`): it swallows the page, then letting go makes it collapse, go black and explode. It explodes by itself after 4.2 s. A quick tap only sends a ripple. Everything during the effect is measured in `uUnit` (the resting radius), because `uRadius` shrinks to almost nothing. Words that are plain HTML are moved by `dragWords()` in `main.js`, with the same formula as `fall()` in the shader: change both together. Keep it to one flash per blast.
 - If the shader or hero changes, remake `public/black-hole.webp` (hero without text, square, 140vmin) and `public/og-image.jpg` (1200x630).
 - The display font is Mona Sans (OFL) cut to one width and weight, renamed as its licence requires.
 
