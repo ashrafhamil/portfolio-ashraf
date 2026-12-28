@@ -11,13 +11,26 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - `src/data/projects.js`: client projects, one page each at `/projek/<slug>/`
 - `src/data/site.js`: WhatsApp number and social links
 - `src/components/Ask.astro`: sentence form that opens WhatsApp with the message filled in
-- `src/layouts/Base.astro`: meta tags, header, footer, analytics
+- `src/components/Work.astro`: one project block; `Finale.astro`: closing section with the form and links
+- `src/layouts/Base.astro`: meta tags, sky canvas, fixed controls, analytics
+- `src/stage/`: the black hole. `shaders.js` (GLSL), `stage.js` (WebGL2 renderer), `sound.js` (generated music and effects), `main.js` (wires them to the page)
 - `src/styles/global.css`: all styles
 
 ## v1 and v2
 - `public/v1/` is the frozen build of the original 2020 design, served at `/v1/`. Do not edit or restyle it.
 - v1 source is at commit `1ac8118`. It was built with `publicPath: '/v1/'`, plus a label linking to `/`, a `noindex` tag, and its own title and og tags.
-- v2 is everything else. It keeps the galaxy artwork, duck logo and Rubik font from v1.
+- v2 is everything else. The duck logo from v1 orbits the black hole.
+
+## How the black hole works
+- No 3D library. The disk is ray traced in a shader at low resolution, then the page is drawn at full resolution through its lens.
+- `data-hole='{"x","y","r","tilt","duck"}'` on a section says where the hole sits when that section is centred. x and y are fractions of the screen, r is a fraction of the shorter side. `data-hole-tall` overrides it on portrait screens, `data-hole-short` on phones held sideways.
+- `data-lens="text"` and `data-lens="image"` are drawn by the canvas so they bend. The real text and `alt` stay in the HTML for Google and screen readers.
+- `data-reveal` hides words until the hole has moved out of their way.
+- Root classes: `live` (WebGL running), `flat` (no WebGL, too slow, or script failed: shows `public/black-hole.webp`), `calm` (motion stopped by the visitor or by reduced motion).
+- `watch()` in `stage.js` lowers sharpness when frames are late. Do not queue frames outside `wake()` and `frame()`.
+- Sound is off until the visitor presses Bunyi or holds the hole. Browsers block it before a tap.
+- If the shader or hero changes, remake `public/black-hole.webp` (hero without text, square, 140vmin) and `public/og-image.jpg` (1200x630).
+- The display font is Mona Sans (OFL) cut to one width and weight, renamed as its licence requires.
 
 ## Content rules
 - Copy is in Malay, addressed to small business owners in Perak/Ipoh (saya/anda).

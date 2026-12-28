@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
-import ProjectList from "../../components/ProjectList.astro";
+import Work from "../../components/Work.astro";
+import Finale from "../../components/Finale.astro";
 import { projects } from "../../data/projects.js";
 ---
 
@@ -8,11 +9,13 @@ import { projects } from "../../data/projects.js";
   title="Projek Website, Booking & Kedai Online | Ashraf Hamil"
   description="Contoh website bisnes, sistem booking dan kedai online yang dibina oleh Ashraf Hamil, termasuk untuk bisnes di Ipoh dan Perak."
 >
-  <section class="page-head">
-    <div class="wrap">
-      <h1>Projek saya</h1>
-      <p class="lead">Semua boleh dibuka dan dicuba sendiri.</p>
-    </div>
+  <section class="open" data-hole='{"x":0.88,"y":0.3,"r":0.17,"tilt":0.24}' data-hole-tall='{"x":0.7,"y":0.24,"r":0.18}'>
+    <h1>Projek saya</h1>
+    <p>Tekan mana-mana projek untuk lihat butiran dan buka websitenya.</p>
   </section>
-  <section class="wrap block"><ProjectList items={projects} /></section>
+  <section class="works" aria-labelledby="senarai">
+    <h2 class="quiet" id="senarai">Senarai projek</h2>
+    {projects.map((p, i) => <Work p={p} flip={i % 2 === 1} hole={{ x: i % 2 ? 0.18 : 0.82, y: 0.3, r: 0.1 }} tall={{ x: i % 2 ? 0 : 1, y: 0.25, r: 0.11 }} />)}
+  </section>
+  <Finale />
 </Base>

@@ -1,22 +1,23 @@
 ---
-import { Image, getImage } from "astro:assets";
+import { Image } from "astro:assets";
 import Base from "../layouts/Base.astro";
-import Ask from "../components/Ask.astro";
-import ProjectList from "../components/ProjectList.astro";
-import galaxy from "../assets/galaxy.jpg";
+import Work from "../components/Work.astro";
+import Finale from "../components/Finale.astro";
 import ashraf from "../assets/ashraf.jpg";
 import { site } from "../data/site.js";
 import { services } from "../data/services.js";
 import { projects } from "../data/projects.js";
 
-const wide = await getImage({ src: galaxy, width: 2400, format: "webp", quality: 62 });
-const small = await getImage({ src: galaxy, width: 1100, format: "webp", quality: 65 });
+const right = { x: 0.82, y: 0.3, r: 0.1, tilt: 0.16 };
+const left = { x: 0.18, y: 0.3, r: 0.1, tilt: 0.16 };
 const schema = {
   "@context": "https://schema.org",
-  "@type": "ProfessionalService",
-  name: "Ashraf Hamil, Freelance Web Developer",
+  "@type": "LocalBusiness",
+  "@id": new URL("/#bisnes", Astro.site).href,
+  name: "Ashraf Hamil",
+  description: "Freelance web developer di Perak. Buat website bisnes, sistem booking dan kedai online.",
   url: new URL("/", Astro.site).href,
-  image: new URL("/og-image.png", Astro.site).href,
+  image: new URL("/og-image.jpg", Astro.site).href,
   telephone: `+${site.phoneIntl}`,
   founder: { "@type": "Person", name: site.name },
   address: { "@type": "PostalAddress", addressRegion: "Perak", addressCountry: "MY" },
@@ -33,51 +34,54 @@ const schema = {
 ---
 
 <Base
+  home
   title="Buat Website & Sistem di Ipoh, Perak | Ashraf Hamil"
-  description="Freelance web developer di Perak. Saya buat website bisnes, sistem booking dan kedai online untuk bisnes kecil di Ipoh dan seluruh Perak."
+  description="Website yang ada tarikan. Ashraf Hamil buat website bisnes, sistem booking dan kedai online untuk bisnes di Ipoh dan seluruh Perak."
   schema={schema}
 >
-  <section class="hero" style={`--wide:url(${wide.src});--small:url(${small.src})`}>
-    <div class="wrap hero-in">
-      <h1>Saya buat website untuk bisnes kecil di Ipoh dan Perak</h1>
-      <Ask />
-    </div>
+  <section class="hero" data-hole='{"x":0.5,"y":0.47,"r":0.165,"tilt":0.13,"duck":1}' data-hole-short='{"y":0.42}' data-hole-tall='{"y":0.45,"r":0.2}'>
+    <h1>
+      <span class="name"><span data-lens="text">Ashraf</span> <span data-lens="text">Hamil</span></span>
+      <span class="job">Saya buat website yang ada tarikan, untuk bisnes di Ipoh dan Perak.</span>
+    </h1>
+    <p class="hint">Tekan dan tahan black hole</p>
   </section>
 
-  <section class="wrap block" id="servis">
-    <h2>Apa yang saya buat</h2>
-    <ul class="offers">
+  <section class="say" data-hole='{"x":0.5,"y":1.46,"r":0.62,"tilt":0.1}' data-hole-tall='{"y":1.15,"r":0.6}'>
+    <p data-reveal>Semua orang boleh ada website. Yang susah, buat orang berhenti dan tengok.</p>
+  </section>
+
+  <section class="works" aria-labelledby="projek">
+    <h2 class="quiet" id="projek">Projek</h2>
+    {projects.map((p, i) => <Work p={p} flip={i % 2 === 1} hole={i % 2 ? left : right} tall={{ x: i % 2 ? 0 : 1, y: 0.25, r: 0.11 }} />)}
+  </section>
+
+  <section class="offers" id="servis" data-hole='{"x":1,"y":0.5,"r":0.2,"tilt":0.3}' data-hole-tall='{"x":1.12,"y":0.96,"r":0.13}'>
+    <h2 class="quiet">Servis</h2>
+    <ul>
       {
         services.map((s) => (
           <li>
-            <h3><a href={`/${s.slug}/`}>{s.name}</a></h3>
-            <p>{s.short}</p>
+            <a href={`/${s.slug}/`}>
+              <h3>{s.name}</h3>
+              <p>{s.short}</p>
+            </a>
           </li>
         ))
       }
     </ul>
   </section>
 
-  <section class="tint">
-    <div class="wrap block">
-      <h2>Projek yang boleh anda buka sekarang</h2>
-      <ProjectList items={projects.slice(0, 4)} />
-      <p><a class="more" href="/projek/">Lihat semua projek</a></p>
+  <section class="person" data-hole='{"x":0.92,"y":0.8,"r":0.13,"tilt":0.2}' data-hole-short='{"x":1.08,"y":1,"r":0.16}' data-hole-tall='{"x":1.1,"y":1.12,"r":0.1}'>
+    <span class="face" data-lens="image"><Image src={ashraf} alt="Ilustrasi Ashraf Hamil" width={640} height={640} /></span>
+    <div>
+      <h2>Saya Ashraf. Anda berurusan terus dengan saya.</h2>
+      <p>
+        Saya freelance web developer di Perak. Saya yang dengar apa bisnes anda perlukan, saya yang bina, dan saya juga yang jawab WhatsApp. Cerita
+        dulu apa yang anda nak, kemudian saya bagi sebut harga ikut kerja yang diperlukan.
+      </p>
     </div>
   </section>
 
-  <section class="wrap block about">
-    <Image src={ashraf} alt="Ilustrasi Ashraf Hamil" width={320} height={320} />
-    <div>
-      <h2>Anda berurusan terus dengan saya</h2>
-      <p>
-        Saya Ashraf, freelance web developer dari Perak. Saya yang dengar apa bisnes anda perlukan, saya
-        yang bina, dan saya juga yang jawab WhatsApp.
-      </p>
-      <p>
-        Cerita dulu apa yang anda nak. Saya akan tanya beberapa soalan, kemudian bagi sebut harga ikut
-        kerja yang diperlukan.
-      </p>
-    </div>
-  </section>
+  <Finale />
 </Base>

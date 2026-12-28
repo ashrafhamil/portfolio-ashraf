@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
-import Ask from "../components/Ask.astro";
-import ProjectList from "../components/ProjectList.astro";
+import Work from "../components/Work.astro";
+import Finale from "../components/Finale.astro";
 import { services } from "../data/services.js";
 import { projects } from "../data/projects.js";
 
@@ -18,22 +18,25 @@ const schema = {
   description: s.description,
   url: new URL(`/${s.slug}/`, Astro.site).href,
   areaServed: { "@type": "State", name: "Perak" },
-  provider: { "@type": "Person", name: "Ashraf Hamil", url: new URL("/", Astro.site).href },
+  provider: {
+    "@type": "LocalBusiness",
+    "@id": new URL("/#bisnes", Astro.site).href,
+    name: "Ashraf Hamil",
+    url: new URL("/", Astro.site).href,
+  },
 };
 ---
 
 <Base title={s.title} description={s.description} schema={schema}>
-  <section class="page-head">
-    <div class="wrap">
-      <h1>{s.heading}</h1>
-      <p class="lead">{s.intro}</p>
-    </div>
+  <section class="open" data-hole='{"x":0.88,"y":0.3,"r":0.17,"tilt":0.24}' data-hole-tall='{"x":0.84,"y":0.19,"r":0.16}'>
+    <h1>{s.heading}</h1>
+    <p>{s.intro}</p>
   </section>
 
-  <section class="wrap block detail">
+  <section class="facts" data-hole='{"x":0.92,"y":0.86,"r":0.12,"tilt":0.2}' data-hole-tall='{"x":1.12,"y":1,"r":0.12}'>
     <div>
       <h2>Apa yang anda dapat</h2>
-      <ul class="ticks">{s.includes.map((i) => <li>{i}</li>)}</ul>
+      <ul>{s.includes.map((i) => <li>{i}</li>)}</ul>
     </div>
     <div>
       <h2>Sesuai untuk</h2>
@@ -43,17 +46,10 @@ const schema = {
     </div>
   </section>
 
-  <section class="tint">
-    <div class="wrap block">
-      <h2>Contoh yang saya dah buat</h2>
-      <ProjectList items={examples} />
-    </div>
+  <section class="works" aria-labelledby="contoh">
+    <h2 class="quiet" id="contoh">Contoh projek</h2>
+    {examples.map((p, i) => <Work p={p} flip={i % 2 === 1} hole={{ x: i % 2 ? 0.18 : 0.82, y: 0.3, r: 0.1 }} tall={{ x: i % 2 ? 0 : 1, y: 0.25, r: 0.11 }} />)}
   </section>
 
-  <section class="night">
-    <div class="wrap block">
-      <h2>Cerita pasal bisnes anda</h2>
-      <Ask selected={s.option} />
-    </div>
-  </section>
+  <Finale selected={s.option} heading="Cerita pasal bisnes anda." />
 </Base>

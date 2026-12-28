@@ -1,0 +1,26 @@
+---
+import Ask from "./Ask.astro";
+import { site } from "../data/site.js";
+import { services } from "../data/services.js";
+const { selected, heading = "Sekarang giliran bisnes anda." } = Astro.props;
+---
+
+<section
+  class="finale"
+  id="hubungi"
+  data-hole='{"x":0.5,"y":0.5,"r":"frame","tilt":0.3,"front":0,"glow":0.8}'
+>
+  <div class="finale-in" data-reveal>
+    <h2>{heading}</h2>
+    <Ask selected={selected} />
+    <nav class="links" aria-label="Halaman lain">
+      {services.map((s) => <a href={`/${s.slug}/`}>{s.name}</a>)}
+      <a href="/projek/">Semua projek</a>
+      <a href={site.linkedin}>LinkedIn</a>
+      <a href={site.github}>GitHub</a>
+      <a href={site.instagram}>Instagram</a>
+      <a href="/v1/" data-astro-reload>Website lama saya, sebelum zaman AI</a>
+      <button type="button" data-motion>Hentikan gerakan</button>
+    </nav>
+  </div>
+</section>

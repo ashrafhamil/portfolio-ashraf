@@ -7,6 +7,8 @@ import norismiza from "../assets/projek/norismiza.jpg";
 export const projects = [
   {
     slug: "azmi-co-perak",
+    description:
+      "Website untuk Azmi & Co (Perak), firma penilaian dan pengurusan hartanah di Ipoh. Ada halaman servis, senarai hartanah dan borang pertanyaan.",
     name: "Azmi & Co (Perak)",
     kind: "Website syarikat hartanah di Ipoh",
     service: "website-bisnes",
@@ -29,6 +31,8 @@ export const projects = [
   },
   {
     slug: "norismiza",
+    description:
+      "Kedai online untuk sambal buah Norismiza dari Ipoh. Pelanggan pilih paket atau botol, masukkan dalam troli dan hantar order melalui WhatsApp.",
     name: "Norismiza",
     kind: "Kedai online sambal dari Ipoh",
     service: "kedai-online",
@@ -49,6 +53,8 @@ export const projects = [
   },
   {
     slug: "teratak-paklong",
+    description:
+      "Website untuk Teratak Paklong, homestay dan ruang acara. Pelawat tengok suasana tempat dahulu, kemudian terus ke halaman tempahan.",
     name: "Teratak Paklong",
     kind: "Website dan tempahan homestay",
     service: "sistem-booking",
@@ -59,7 +65,7 @@ export const projects = [
     title: "Website tempahan homestay: Teratak Paklong",
     summary: "Website untuk homestay dan ruang acara, dengan halaman tempahan sendiri.",
     about:
-      "Teratak Paklong ialah homestay dan ruang acara. Website ini menunjukkan suasana tempatnya dahulu, kemudian bawa pelawat terus ke halaman tempahan.",
+      "Teratak Paklong ialah homestay dan ruang acara. Website ini menunjukkan suasana tempatnya dahulu, kemudian membawa pelawat terus ke halaman tempahan.",
     features: [
       "Gambar tempat sebagai perkara pertama yang dilihat",
       "Halaman tempahan yang berasingan",
@@ -68,6 +74,8 @@ export const projects = [
   },
   {
     slug: "santuy-play",
+    description:
+      "Sistem tempahan slot untuk kelab badminton sosial. Pemain tengok kalendar, pilih sesi dan tempah slot tanpa perlu daftar akaun.",
     name: "Santuy Play",
     kind: "Sistem tempahan slot badminton",
     service: "sistem-booking",
@@ -89,6 +97,8 @@ export const projects = [
   },
   {
     slug: "shay-ahmad",
+    description:
+      "Landing page untuk ejen hartanah di Perak, Pulau Pinang dan Kedah. Pemilik rumah isi borang pendek dan sambung perbualan di WhatsApp.",
     name: "Shay Ahmad",
     kind: "Landing page ejen hartanah",
     service: "website-bisnes",

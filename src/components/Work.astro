@@ -1,0 +1,14 @@
+---
+import { Image } from "astro:assets";
+const { p, hole, tall, flip = false } = Astro.props;
+---
+
+<article class:list={["work", { flip }]} data-hole={JSON.stringify(hole)} data-hole-tall={JSON.stringify(tall)}>
+  <a href={`/projek/${p.slug}/`}>
+    <span class="shot" data-lens="image">
+      <Image src={p.image} alt={p.alt} widths={[600, 900]} sizes="(min-width: 900px) 54vw, 88vw" />
+    </span>
+    <h3>{p.name}</h3>
+    <p>{p.kind}</p>
+  </a>
+</article>

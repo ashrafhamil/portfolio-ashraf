@@ -1,0 +1,569 @@
+import { quadVertex, diskFragment, bloomFragment, viewFragment, LAYERS } from "./shaders.js";
+
+const LENS = 2.4;
+const ROLL = -0.24;
+const LEVELS = [
+  { dpr: 2, pixels: 900000, steps: 110 },
+  { dpr: 1.5, pixels: 800000, steps: 96 },
+  { dpr: 1.25, pixels: 420000, steps: 84 },
+  { dpr: 1, pixels: 260000, steps: 72 },
+  { dpr: 0.8, pixels: 150000, steps: 60 },
+];
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => t * t * (3 - 2 * t);
+
+export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = () => {} }) {
+  const gl = canvas.getContext("webgl2", {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    powerPreference: "high-performance",
+  });
+  if (!gl) return null;
+  const half = gl.getExtension("EXT_color_buffer_half_float") || gl.getExtension("EXT_color_buffer_float");
+
+  const programs = {
+    disk: link(gl, diskFragment),
+    bloom: link(gl, bloomFragment),
+    view: link(gl, viewFragment),
+  };
+  if (!programs.disk || !programs.bloom || !programs.view) return null;
+
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  gl.disable(gl.DEPTH_TEST);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+
+  const targets = {};
+  const textures = new Map();
+  const blank = solidTexture(gl);
+  let duckTexture = blank;
+  if (duckSrc) loadImage(duckSrc).then((img) => (duckTexture = upload(gl, img)));
+
+  let level = matchMedia("(pointer: coarse)").matches ? 2 : 1;
+  let width = 0;
+  let height = 0;
+  let scale = 1;
+  let disk = 0.5;
+  let raf = 0;
+  let last = 0;
+  let started = 0;
+  let clock = 20;
+  let slow = { sum: 0, count: 0 };
+  let stalls = 0, before = 0, from = 0, capped = false;
+  let stops = [];
+  let lensed = [];
+  let dead = false;
+  let built = "";
+
+  const hole = { x: 0.5, y: 0.45, r: 0.15, tilt: 0.16, front: 1, glow: 1, duck: 0 };
+  let settled = false;
+  const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+  const grip = { on: false, amount: 0, speed: 0 };
+  const ripple = { age: 99, strength: 0 };
+  const duck = { angle: 2.2, orbit: 9, fall: 0, wait: 0, x: 0, y: 0, size: 0 };
+
+  function resize() {
+    const q = LEVELS[level];
+    const size = [level, canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio].join();
+    if (size === built) return measure();
+    built = size;
+    scale = Math.min(window.devicePixelRatio || 1, q.dpr);
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    disk = Math.min(0.9, Math.sqrt(q.pixels / (canvas.width * canvas.height)));
+    const w = Math.max(1, Math.round(canvas.width * disk));
+    const h = Math.max(1, Math.round(canvas.height * disk));
+    const make = (name, a, b) => {
+      drop(gl, targets[name]);
+      targets[name] = target(gl, Math.max(1, a), Math.max(1, b), half);
+    };
+    make("disk", w, h);
+    make("nearA", w >> 2, h >> 2);
+    make("nearB", w >> 2, h >> 2);
+    make("farA", w >> 4, h >> 4);
+    make("farB", w >> 4, h >> 4);
+    measure();
+  }
+
+  // Each [data-hole] element says where the hole sits while that element is centred.
+  function measure() {
+    const portrait = height > width;
+    const y0 = window.scrollY;
+    stops = [...document.querySelectorAll("[data-hole]")]
+      .map((el) => {
+        const box = el.getBoundingClientRect();
+        const base = JSON.parse(el.dataset.hole);
+        const more = portrait && el.dataset.holeTall ? JSON.parse(el.dataset.holeTall) : {};
+        if (height < 520 && !portrait && el.dataset.holeShort) Object.assign(more, JSON.parse(el.dataset.holeShort));
+        const spot = {
+          at: Math.max(0, box.top + y0 + box.height / 2 - height / 2),
+          tilt: 0.16,
+          front: 1,
+          glow: 1,
+          duck: 0,
+          ...base,
+          ...more,
+        };
+        // Inside the hole, the rim frames the screen without touching the form.
+        if (spot.r === "frame") {
+          const least = Math.min(width, height);
+          spot.r = Math.max(0.45 * Math.max(width, height), Math.min(736, width - 40) * 0.56) / least;
+        }
+        return spot;
+      })
+      .sort((a, b) => a.at - b.at);
+    lensed = [...document.querySelectorAll("[data-lens]")];
+    for (const el of textures.keys()) {
+      if (!el.isConnected) {
+        gl.deleteTexture(textures.get(el).texture);
+        textures.delete(el);
+      } else if (el.dataset.lens === "text") {
+        textures.get(el).stale = true;
+      }
+    }
+    wake();
+  }
+
+  function goal() {
+    if (!stops.length) return hole;
+    const y = window.scrollY;
+    let i = stops.findIndex((s) => s.at > y);
+    if (i === 0) return stops[0];
+    if (i === -1) return stops[stops.length - 1];
+    const a = stops[i - 1];
+    const b = stops[i];
+    let t = clamp((y - a.at) / Math.max(1, b.at - a.at), 0, 1);
+    // A small hole that changes sides waits until the words it would cross have left.
+    const crossing = Math.abs(a.x - b.x) > 0.4 && Math.max(a.r, b.r) < 0.25;
+    if (crossing) t = clamp((t - 0.5) / 0.45, 0, 1);
+    t = smooth(t);
+    const out = {};
+    for (const k of ["x", "y", "tilt", "front", "glow", "duck"]) out[k] = mix(a[k], b[k], t);
+    out.r = Math.exp(mix(Math.log(a.r), Math.log(b.r), t));
+    if (crossing) out.glow *= 1 - 0.6 * Math.sin(Math.PI * t);
+    return out;
+  }
+
+  function textureFor(el) {
+    let entry = textures.get(el);
+    if (!entry) {
+      entry = { texture: null, w: 1, h: 1, stale: true, born: 0 };
+      textures.set(el, entry);
+      if (el.dataset.lens === "image") {
+        const img = el.tagName === "IMG" ? el : el.querySelector("img");
+        img.loading = "eager";
+        const ready = () => {
+          entry.texture = upload(gl, img);
+          entry.w = img.naturalWidth;
+          entry.h = img.naturalHeight;
+          wake();
+        };
+        img.complete && img.naturalWidth ? ready() : img.addEventListener("load", ready, { once: true });
+      }
+    }
+    if (el.dataset.lens === "text" && entry.stale) {
+      const art = drawText(el, Math.min(window.devicePixelRatio || 1, 2));
+      if (art) {
+        if (entry.texture) gl.deleteTexture(entry.texture);
+        entry.texture = upload(gl, art.canvas);
+        entry.w = art.canvas.width;
+        entry.h = art.canvas.height;
+        entry.pad = art.pad;
+        entry.stale = false;
+      }
+    }
+    return entry;
+  }
+
+  function visibleLayers() {
+    const list = [];
+    for (const el of lensed) {
+      const box = el.getBoundingClientRect();
+      const reach = height * 0.35;
+      const gap = Math.max(-box.bottom, box.top - height, 0);
+      if (gap >= reach || box.width === 0) continue;
+      const entry = textureFor(el);
+      if (!entry.texture) continue;
+      const pad = entry.pad || 0;
+      entry.born = Math.min(1, entry.born + (still ? 1 : 0.05));
+      list.push({
+        entry,
+        alpha: entry.born * (1 - gap / reach),
+        x: (box.left - pad) * scale,
+        y: canvas.height - (box.bottom + pad) * scale,
+        w: (box.width + pad * 2) * scale,
+        h: (box.height + pad * 2) * scale,
+        far: Math.abs(box.top + box.height / 2 - height / 2),
+      });
+    }
+    return list.sort((a, b) => a.far - b.far).slice(0, LAYERS);
+  }
+
+  function step(dt) {
+    const to = goal();
+    const ease = settled ? 1 - Math.exp(-dt * 6) : 1;
+    for (const k of ["x", "y", "r", "tilt", "front", "glow", "duck"]) hole[k] = mix(hole[k], to[k], ease);
+    settled = true;
+    if (still) duck.orbit = height > width ? 3.1 : 2.1;
+    const drag = 1 - Math.exp(-dt * 3);
+    pointer.sx = mix(pointer.sx, pointer.x, drag);
+    pointer.sy = mix(pointer.sy, pointer.y, drag);
+
+    const pull = grip.on ? 1 : 0;
+    grip.speed += ((pull - grip.amount) * (grip.on ? 5 : 90) - grip.speed * (grip.on ? 4 : 7)) * dt;
+    grip.amount = clamp(grip.amount + grip.speed * dt, -0.4, 1.2);
+    ripple.age += dt;
+
+    if (duck.wait > 0) {
+      duck.wait -= dt;
+      if (duck.wait <= 0) Object.assign(duck, { fall: 0, orbit: 9, wait: 0 });
+    } else if (duck.fall > 0) {
+      duck.fall += dt * 0.42;
+      duck.angle += dt * (0.5 + 9 * duck.fall * duck.fall);
+      duck.orbit = mix(duck.from, 0.75, smooth(clamp(duck.fall, 0, 1)));
+      if (duck.fall >= 1) {
+        duck.wait = 4;
+        duck.fall = 0;
+        ping(0.5);
+      }
+    } else {
+      duck.angle += dt * 0.32;
+      duck.orbit = mix(duck.orbit, height > width ? 3.1 : 2.1, 1 - Math.exp(-dt * 0.9));
+    }
+  }
+
+  function draw() {
+    const intro = still ? 1 : clamp((clock - started) / 2.6, 0, 1);
+    const open = 1 - Math.pow(1 - intro, 4);
+    const squeeze = grip.amount;
+    const least = Math.min(width, height);
+    const near = clamp(1 - hole.r, 0, 1);
+    const radius = hole.r * least * scale * mix(0.92, 1, open) * (1 + squeeze * 0.42);
+    const hx = (hole.x * width + pointer.sx * 14 * near) * scale;
+    const hy = (height - hole.y * height - pointer.sy * 10 * near) * scale;
+    const lens = LENS * (1 + (1 - open) * 7 + squeeze * 2.6);
+    const tilt = hole.tilt + pointer.sy * 0.05 * near;
+    const q = LEVELS[level];
+
+    // 1. Disk
+    let t = targets.disk;
+    begin(programs.disk, t);
+    set2("uHole", hx * disk, hy * disk);
+    set1("uRadius", radius * disk);
+    set1("uTime", clock);
+    set1("uTilt", tilt);
+    set1("uRoll", ROLL + pointer.sx * 0.03 * near);
+    set1("uGlow", hole.glow * mix(1.25, 1, open) * (1 + Math.max(0, squeeze) * 0.7));
+    set1("uFront", hole.front);
+    gl.uniform1i(at("uSteps"), q.steps);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // 2. Glow
+    blur(targets.disk, targets.nearA, 1, 0);
+    blur(targets.nearA, targets.nearB, 0, 1);
+    blur(targets.nearB, targets.farA, 1, 0);
+    blur(targets.farA, targets.farB, 0, 1);
+
+    // 3. Everything behind, bent. New textures are made here, before any are bound.
+    const layers = visibleLayers();
+    const p = programs.view;
+    begin(p, { frame: null, w: canvas.width, h: canvas.height });
+    set2("uSize", canvas.width, canvas.height);
+    set2("uHole", hx, hy);
+    set1("uRadius", radius);
+    set1("uTime", clock);
+    set1("uLens", lens);
+    set1("uScale", scale);
+    set1("uGlow", hole.glow);
+    bind("uDisk", 0, targets.disk.texture);
+    bind("uBloomNear", 1, targets.nearB.texture);
+    bind("uBloomFar", 2, targets.farB.texture);
+    bind("uDuck", 3, duckTexture);
+
+    const rects = new Float32Array(LAYERS * 4);
+    const info = new Float32Array(LAYERS * 2);
+    for (let i = 0; i < LAYERS; i++) {
+      const l = layers[i];
+      bind(`uLayer${i}`, 4 + i, l ? l.entry.texture : blank);
+      if (!l) continue;
+      rects.set([l.x, l.y, l.w, l.h], i * 4);
+      info.set([l.alpha, Math.max(0, Math.log2(l.entry.w / l.w))], i * 2);
+    }
+    gl.uniform4fv(at("uRect"), rects);
+    gl.uniform2fv(at("uInfo"), info);
+
+    const age = ripple.age;
+    const live = age < 2.2 && !still;
+    gl.uniform3f(at("uRipple"), 0.6 + age * 7, 0.5 + age * 0.5, live ? ripple.strength * Math.exp(-age * 1.9) : 0);
+
+    const wide = duck.orbit * radius;
+    // Side by side words: orbit over the poles, through the gap. Stacked words: orbit around the waist.
+    const s = Math.sin(duck.angle);
+    const c = Math.cos(duck.angle);
+    const upright = height <= width;
+    const lx = upright ? c * wide * 0.3 : c * wide;
+    const ly = upright ? s * wide : -s * wide * 0.3;
+    const toward = upright ? c : s;
+    const front = toward > 0;
+    const cr = Math.cos(-ROLL);
+    const sr = Math.sin(-ROLL);
+    const dx = lx * cr - ly * sr;
+    const dy = lx * sr + ly * cr;
+    const depth = 1 + toward * 0.22;
+    const size = clamp(radius * 0.36, 26 * scale, 74 * scale) * depth * (1 - duck.fall * 0.55);
+    const len = Math.hypot(dx, dy) || 1;
+    const shown = duck.wait > 0 ? 0 : open * clamp(hole.duck * 2 - 1, 0, 1);
+    duck.x = (hx + dx) / scale;
+    duck.y = height - (hy + dy) / scale;
+    duck.size = shown > 0.5 ? size / scale : 0;
+    gl.uniform4f(at("uDuckAt"), hx + dx, hy + dy, size, front ? 1 : 0);
+    gl.uniform4f(at("uDuckPull"), dx / len, dy / len, 1 + duck.fall * duck.fall * 4, shown);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  let current = null;
+  let currentTarget = null;
+  const spots = new Map();
+  function begin(program, t) {
+    current = program;
+    currentTarget = t;
+    gl.useProgram(program);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.frame);
+    gl.viewport(0, 0, t.w, t.h);
+  }
+  function at(name) {
+    let map = spots.get(current);
+    if (!map) spots.set(current, (map = {}));
+    if (!(name in map)) map[name] = gl.getUniformLocation(current, name);
+    return map[name];
+  }
+  const set1 = (n, v) => gl.uniform1f(at(n), v);
+  const set2 = (n, a, b) => gl.uniform2f(at(n), a, b);
+  function bind(name, unit, texture) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.uniform1i(at(name), unit);
+  }
+  function blur(from, to, x, y) {
+    begin(programs.bloom, to);
+    bind("uSource", 0, from.texture);
+    set2("uSize", currentTarget.w, currentTarget.h);
+    set2("uAxis", x, y);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (dead) return;
+    const dt = clamp((now - last) / 1000 || 0.016, 0.001, 0.05);
+    const real = now - last;
+    last = now;
+    if (!still) clock += dt;
+    if (still) settled = false;
+    else watch(real);
+    if (dead) return;
+    step(dt);
+    draw();
+    onEvent("frame", hole);
+    if (still) return;
+    cancelAnimationFrame(raf); // wake() may have queued one while this frame ran
+    raf = requestAnimationFrame(frame);
+  }
+
+  // Trade sharpness for speed until frames arrive on time.
+  function watch(ms) {
+    stalls = ms > 400 ? stalls + 1 : 0;
+    if (stalls === 1) return;
+    slow.sum += ms;
+    slow.count++;
+    if (slow.count < 45 && slow.sum < 2500) return;
+    const mean = slow.sum / slow.count;
+    slow = { sum: 0, count: 0 };
+    if (mean < (capped ? 36 : 21)) return;
+    // Low Power Mode caps the screen at 30 Hz. If less work did not help, put the sharpness back.
+    if (before && mean < 36 && mean > before * 0.93) {
+      capped = true;
+      level = from;
+      return resize();
+    }
+    if (!before) from = level;
+    before = mean;
+    if (level < LEVELS.length - 1) {
+      level = Math.min(LEVELS.length - 1, level + (mean > 40 ? 2 : 1));
+      resize();
+    } else if (mean > 70) {
+      destroy();
+      onLost?.();
+    }
+  }
+
+  function wake() {
+    if (!raf && !dead && !document.hidden) {
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+  }
+
+  function ping(strength = 1) {
+    ripple.age = 0;
+    ripple.strength = strength;
+  }
+
+  function destroy() {
+    dead = true;
+    cancelAnimationFrame(raf);
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+
+  canvas.addEventListener("webglcontextlost", (e) => {
+    if (dead) return;
+    e.preventDefault(); // lets the browser give the context back
+    dead = true;
+    cancelAnimationFrame(raf);
+    onLost?.();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      slow = { sum: 0, count: 0 };
+    } else wake();
+  });
+
+  started = clock;
+  resize();
+
+  return {
+    resize,
+    measure,
+    wake,
+    ping,
+    destroy,
+    point(x, y) {
+      if (still) return;
+      pointer.x = (x / width) * 2 - 1;
+      pointer.y = (y / height) * 2 - 1;
+    },
+    grip(on) {
+      if (still || grip.on === on) return;
+      grip.on = on;
+      if (!on) ping(clamp(grip.amount, 0.25, 1) * 1.1);
+      return grip.amount;
+    },
+    overDuck: (x, y) => duck.size > 0 && Math.hypot(x - duck.x, y - duck.y) < Math.max(24, duck.size * 0.7),
+    feedDuck() {
+      if (duck.fall > 0 || duck.wait > 0 || still) return false;
+      duck.from = duck.orbit;
+      duck.fall = 0.001;
+      return true;
+    },
+    setStill(value) {
+      still = value;
+      Object.assign(pointer, { x: 0, y: 0 });
+      wake();
+    },
+    get hole() {
+      return hole;
+    },
+    get level() {
+      return level;
+    },
+  };
+}
+
+function link(gl, fragment) {
+  const program = gl.createProgram();
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, quadVertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+  for (const shader of gl.getAttachedShaders(program) || []) console.warn(gl.getShaderInfoLog(shader));
+  return null;
+}
+
+function target(gl, w, h, half) {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  if (half) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  sampling(gl, gl.LINEAR);
+  const frame = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  return { texture, frame, w, h };
+}
+
+function drop(gl, t) {
+  if (!t) return;
+  gl.deleteTexture(t.texture);
+  gl.deleteFramebuffer(t.frame);
+}
+
+function sampling(gl, min) {
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+
+function upload(gl, source) {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  sampling(gl, gl.LINEAR_MIPMAP_LINEAR);
+  return texture;
+}
+
+function solidTexture(gl) {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  sampling(gl, gl.LINEAR);
+  return texture;
+}
+
+function loadImage(src) {
+  return new Promise((done, fail) => {
+    const img = new Image();
+    img.onload = () => done(img);
+    img.onerror = fail;
+    img.src = src;
+  });
+}
+
+function drawText(el, dpr) {
+  const box = el.getBoundingClientRect();
+  if (!box.width) return null;
+  const style = getComputedStyle(el);
+  const size = parseFloat(style.fontSize);
+  const pad = Math.ceil(size * 0.12);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil((box.width + pad * 2) * dpr);
+  canvas.height = Math.ceil((box.height + pad * 2) * dpr);
+  const c = canvas.getContext("2d");
+  c.scale(dpr, dpr);
+  c.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+  if ("letterSpacing" in c) c.letterSpacing = style.letterSpacing;
+  c.fillStyle = el.dataset.lensColor || "#f6f2ff";
+  c.textBaseline = "alphabetic";
+  const m = c.measureText(el.textContent);
+  const rise = m.fontBoundingBoxAscent;
+  const base = pad + (box.height - (rise + m.fontBoundingBoxDescent)) / 2 + rise;
+  c.translate(pad, base);
+  c.scale(box.width / m.width, 1);
+  c.fillText(el.textContent, 0, 0);
+  return { canvas, pad };
+}

@@ -1,0 +1,199 @@
+import { createStage } from "./stage.js";
+import { createSound } from "./sound.js";
+
+const root = document.documentElement;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let still = reduced.matches;
+const canvas = document.querySelector("#stage");
+const CONTROLS = "a, button, input, select, textarea, label";
+
+let stage = null;
+let ready = false;
+let sound = null;
+let playing = false;
+let hovered = null;
+let tickAt = 0;
+
+const store = {
+  get: (key = "bunyi") => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set: (v, key = "bunyi") => {
+    try {
+      localStorage.setItem(key, v);
+    } catch {}
+  },
+};
+
+function setSound(on, remember = true) {
+  playing = on;
+  if (remember) store.set(on ? "on" : "off");
+  if (on) {
+    sound ??= createSound();
+    sound.start();
+  } else sound?.stop();
+  paintToggle();
+}
+
+function paintToggle() {
+  const button = document.querySelector("[data-sound]");
+  if (!button) return;
+  button.setAttribute("aria-pressed", String(playing));
+}
+
+function setStill(value) {
+  still = value;
+  root.classList.toggle("calm", still);
+  stage?.setStill(still);
+  paintMotion();
+}
+
+function paintMotion() {
+  const button = document.querySelector("[data-motion]");
+  if (button) button.textContent = still ? "Sambung gerakan" : "Hentikan gerakan";
+}
+
+async function boot() {
+  try {
+    await document.fonts.load('760 40px "Ashraf Display"');
+  } catch {}
+  ready = true;
+  // High contrast mode repaints the words itself, so it gets the plain page.
+  const plain = matchMedia("(forced-colors: active)").matches;
+  try {
+    stage = plain ? null : createStage(canvas, {
+    duckSrc: canvas.dataset.duck,
+    still,
+    onLost: () => {
+      stage = null;
+      root.classList.remove("live");
+      root.classList.add("flat");
+    },
+    onEvent: (_, hole) => sound?.near(hole.r),
+  });
+  } catch (error) {
+    console.warn(error);
+    stage = null;
+  }
+  root.classList.remove("live", "flat");
+  root.classList.add(stage ? "live" : "flat");
+}
+canvas.addEventListener("webglcontextrestored", boot);
+
+// Holding the hole pulls harder; letting go sends out a wave.
+let press = null;
+function release() {
+  if (!press) return;
+  clearTimeout(press.timer);
+  if (press.held) {
+    const strength = stage?.grip(false) ?? 0;
+    sound?.boom(Math.min(1, 0.35 + strength));
+  }
+  press = null;
+}
+
+addEventListener("pointerdown", (e) => {
+  if (press || still || !e.isPrimary || !stage || e.button > 0 || e.target.closest(CONTROLS)) return;
+  if (stage.overDuck(e.clientX, e.clientY)) {
+    if (stage.feedDuck()) sound?.quack(true);
+    return;
+  }
+  const { x, y, r } = stage.hole;
+  const least = Math.min(innerWidth, innerHeight);
+  if (r > 0.4 || Math.hypot(e.clientX - x * innerWidth, e.clientY - y * innerHeight) > r * least * 2.4) return;
+  press = { x: e.clientX, y: e.clientY, held: false };
+  press.timer = setTimeout(
+    () => {
+      if (!press) return;
+      press.held = true;
+      if (!playing && store.get() === null) setSound(true, false);
+      stage?.grip(true);
+      sound?.pull();
+    },
+    e.pointerType === "mouse" ? 0 : 140
+  );
+});
+addEventListener("pointerup", release);
+addEventListener("pointercancel", release);
+addEventListener("blur", release);
+addEventListener("pointermove", (e) => {
+  if (press && !press.held && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) release();
+  if (e.pointerType !== "mouse" || !stage) return;
+  stage.point(e.clientX, e.clientY);
+  root.classList.toggle(
+    "on-duck",
+    !e.target.closest?.(CONTROLS) && stage.overDuck(e.clientX, e.clientY)
+  );
+});
+
+addEventListener("pointerover", (e) => {
+  const link = e.target.closest?.("a, button");
+  if (!link || link === hovered || e.pointerType !== "mouse") return (hovered = link);
+  hovered = link;
+  if (performance.now() - tickAt > 60) sound?.tick(Math.floor(performance.now() / 90));
+  tickAt = performance.now();
+});
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-sound]")) {
+    setSound(!(playing && sound?.running));
+    if (playing) stage?.ping(0.6);
+  }
+  if (e.target.closest("[data-motion]")) {
+    setStill(!still);
+    store.set(still ? "henti" : "jalan", "gerakan");
+  }
+});
+
+let lastWidth = innerWidth;
+let resizing = 0;
+addEventListener("resize", () => {
+  clearTimeout(resizing);
+  // Phones resize while the address bar slides away. Only a new width needs a rebuild right now.
+  resizing = setTimeout(() => stage?.resize(), innerWidth === lastWidth ? 250 : 60);
+  lastWidth = innerWidth;
+});
+addEventListener("scroll", () => stage?.wake(), { passive: true });
+
+const seen = new IntersectionObserver(
+  (entries) => entries.forEach((e) => e.target.classList.toggle("seen", e.isIntersecting)),
+  // Words appear once the hole has moved out of their way.
+  { rootMargin: "0px 0px -55% 0px" }
+);
+
+document.addEventListener("astro:before-preparation", () => {
+  sound?.pass();
+  stage?.ping(0.5);
+});
+
+document.addEventListener("astro:after-swap", () => {
+  root.classList.toggle("calm", still);
+  root.classList.add("js", ...(ready ? [stage ? "live" : "flat"] : []));
+});
+
+document.addEventListener("astro:page-load", () => {
+  paintToggle();
+  paintMotion();
+  document.querySelectorAll("[data-reveal]").forEach((el) => seen.observe(el));
+  if (!ready) return;
+  root.classList.add(stage ? "live" : "flat");
+  stage?.measure();
+});
+addEventListener("load", () => stage?.measure());
+
+playing = store.get() === "on";
+const unlock = (e) => {
+  if (playing && !sound?.running && !e.target.closest?.("[data-sound]")) setSound(true, false);
+};
+for (const type of ["touchend", "click", "keydown"]) addEventListener(type, unlock);
+document.addEventListener("visibilitychange", () => {
+  if (playing && sound) document.hidden ? sound.pause() : sound.start();
+});
+const motion = store.get("gerakan");
+setStill(motion ? motion === "henti" : still);
+reduced.addEventListener("change", () => setStill(reduced.matches));
+boot();

@@ -9,7 +9,7 @@ export const services = [
     heading: "Website bisnes untuk Ipoh dan Perak",
     short: "Pelanggan nampak apa anda jual, di mana anda berada dan cara nak hubungi.",
     intro:
-      "Bila orang dengar nama bisnes anda, mereka cari di Google. Website yang jelas jawab soalan mereka sebelum mereka perlu bertanya, dan butang WhatsApp sentiasa dekat.",
+      "Bila orang dengar nama bisnes anda, ramai yang akan cari di Google dahulu. Website yang jelas menjawab soalan mereka sebelum mereka perlu bertanya, dan butang WhatsApp sentiasa dekat.",
     suits: "Pejabat profesional, kontraktor, klinik, ejen, kafe dan servis tempatan.",
     includes: [
       "Halaman servis, tentang bisnes, lokasi dan cara hubungi",
@@ -27,9 +27,9 @@ export const services = [
     description:
       "Sistem tempahan online untuk homestay, gelanggang, kelas dan servis di Ipoh dan Perak. Pelanggan pilih tarikh dan slot sendiri.",
     heading: "Sistem booking online untuk bisnes di Perak",
-    short: "Pelanggan pilih tarikh atau slot sendiri. Anda tak perlu balas satu-satu.",
+    short: "Pelanggan pilih tarikh atau slot sendiri. Kurang mesej yang perlu anda balas satu-satu.",
     intro:
-      "Kalau tempahan anda masih disusun dalam chat dan buku nota, dua orang boleh tertempah slot yang sama. Sistem booking tunjuk apa yang masih kosong dan simpan semua tempahan di satu tempat.",
+      "Kalau tempahan anda masih disusun dalam chat dan buku nota, dua orang boleh tertempah slot yang sama. Sistem booking menunjukkan apa yang masih kosong dan menyimpan semua tempahan di satu tempat.",
     suits: "Homestay, ruang acara, gelanggang, kelas, salun dan bengkel.",
     includes: [
       "Kalendar dengan slot atau tarikh yang masih kosong",
@@ -37,7 +37,7 @@ export const services = [
       "Halaman untuk anda semak dan urus tempahan",
       "Peraturan tempahan ikut cara bisnes anda",
     ],
-    prepare: "Jenis tempahan, harga, waktu operasi dan peraturan batal.",
+    prepare: "Jenis tempahan, harga, waktu operasi dan syarat pembatalan.",
   },
   {
     slug: "kedai-online",
