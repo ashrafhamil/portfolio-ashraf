@@ -30,8 +30,24 @@ const store = {
   },
 };
 
+// Music that plays in this tab goes on after a full page load, also when a hold started it.
+const tab = {
+  get playing() {
+    try {
+      return sessionStorage.getItem("bunyi") === "on";
+    } catch {
+      return false;
+    }
+  },
+  set playing(on) {
+    try {
+      sessionStorage.setItem("bunyi", on ? "on" : "off");
+    } catch {}
+  },
+};
+
 function setSound(on, remember = true) {
-  playing = on;
+  playing = tab.playing = on;
   if (remember) store.set(on ? "on" : "off");
   if (on) {
     sound ??= createSound();
@@ -278,6 +294,8 @@ document.addEventListener("astro:page-load", () => {
 addEventListener("load", () => stage?.measure());
 
 playing = store.get() === "on";
+// The browser may refuse until the first click. Then unlock() starts it.
+if (tab.playing) setSound(true, false);
 const unlock = (e) => {
   if (playing && !sound?.running && !e.target.closest?.("[data-sound]")) setSound(true, false);
 };
