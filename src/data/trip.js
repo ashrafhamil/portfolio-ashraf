@@ -1,12 +1,12 @@
 // The homepage trip: when each scene plays, counted in screens scrolled since the page was pinned.
 export const times = {
   slide: 3.1, // first project of the slingshot scene is in front
-  slideStep: 1.1,
-  orb: 5.95, // the hole starts to throw out projects
+  slideStep: 1.4,
+  orb: 6.55, // the hole starts to throw out projects
   orbStep: 1.45,
-  stand: 9.65, // first project stands upright on the hole
+  stand: 10.25, // first project stands upright on the hole
   standStep: 1.35,
-  end: 11.45,
+  end: 12.05,
 };
 
 const { slide, slideStep, orb, orbStep, stand, standStep, end } = times;
@@ -14,7 +14,7 @@ const middle = { x: 0.5, y: 0.47, r: 0.13, tall: { y: 0.5, r: 0.15 } };
 const planet = { x: 0.5, y: 1.1, r: 0.36, tilt: 0.1, glow: 0.85, lens: 0.3, tall: { y: 1.02, r: 0.5 } };
 // Above the project in front, then lower and bigger while projects pass behind it.
 const top = { x: 0.5, y: 0.17, r: 0.1, tall: { y: 0.21, r: 0.14 } };
-const ring = { x: 0.5, y: 0.47, r: 0.2, tilt: 0.1, tall: { r: 0.22 } };
+const ring = { x: 0.5, y: 0.47, r: 0.18, tilt: 0.1, lens: 0.75, tall: { r: 0.19, lens: 0.5 } };
 
 // Where the hole is at each moment. sink swallows the page (0 to 1), turn rotates the world,
 // warp shows the tunnel, inside changes the sound.

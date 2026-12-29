@@ -1,24 +1,5 @@
+// Systems first: that is the main work.
 export const services = [
-  {
-    slug: "website-bisnes",
-    name: "Website bisnes",
-    option: "website bisnes",
-    title: "Buat Website Bisnes di Ipoh, Perak | Ashraf Hamil",
-    description:
-      "Website untuk syarikat, kedai dan servis di Ipoh dan Perak. Pelanggan jumpa maklumat anda dan terus hubungi melalui WhatsApp.",
-    heading: "Website bisnes untuk Ipoh dan Perak",
-    short: "Pelanggan nampak apa anda jual, di mana anda berada dan cara nak hubungi.",
-    intro:
-      "Bila orang dengar nama bisnes anda, ramai yang akan cari di Google dahulu. Website yang jelas menjawab soalan mereka sebelum mereka perlu bertanya, dan butang WhatsApp sentiasa dekat.",
-    suits: "Pejabat profesional, kontraktor, klinik, ejen, kafe dan servis tempatan.",
-    includes: [
-      "Halaman servis, tentang bisnes, lokasi dan cara hubungi",
-      "Butang dan borang yang bersambung ke WhatsApp anda",
-      "Susunan yang selesa dibaca di telefon",
-      "Tajuk, penerangan dan sitemap untuk Google",
-    ],
-    prepare: "Nama bisnes, senarai servis, beberapa gambar dan nombor WhatsApp.",
-  },
   {
     slug: "sistem-bisnes",
     name: "Sistem bisnes",
@@ -79,5 +60,25 @@ export const services = [
       "Susunan yang selesa digunakan di telefon",
     ],
     prepare: "Senarai produk, harga, gambar dan cara penghantaran.",
+  },
+  {
+    slug: "website-bisnes",
+    name: "Website bisnes",
+    option: "website bisnes",
+    title: "Buat Website Bisnes di Ipoh, Perak | Ashraf Hamil",
+    description:
+      "Website untuk syarikat, kedai dan servis di Ipoh dan Perak. Pelanggan jumpa maklumat anda dan terus hubungi melalui WhatsApp.",
+    heading: "Website bisnes untuk Ipoh dan Perak",
+    short: "Pelanggan nampak apa anda jual, di mana anda berada dan cara nak hubungi.",
+    intro:
+      "Bila orang dengar nama bisnes anda, ramai yang akan cari di Google dahulu. Website yang jelas menjawab soalan mereka sebelum mereka perlu bertanya, dan butang WhatsApp sentiasa dekat.",
+    suits: "Pejabat profesional, kontraktor, klinik, ejen, kafe dan servis tempatan.",
+    includes: [
+      "Halaman servis, tentang bisnes, lokasi dan cara hubungi",
+      "Butang dan borang yang bersambung ke WhatsApp anda",
+      "Susunan yang selesa dibaca di telefon",
+      "Tajuk, penerangan dan sitemap untuk Google",
+    ],
+    prepare: "Nama bisnes, senarai servis, beberapa gambar dan nombor WhatsApp.",
   },
 ];

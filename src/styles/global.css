@@ -423,6 +423,7 @@ html:not(.live) .hint,
   }
 
   .line:first-child {
+    max-width: 24ch;
     padding-bottom: 26svh;
   }
 
@@ -568,6 +569,7 @@ html:not(.live) .hint,
     }
 
     .line:first-child {
+      max-width: 18ch;
       padding-bottom: 38svh;
     }
 

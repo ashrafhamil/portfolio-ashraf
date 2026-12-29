@@ -155,6 +155,7 @@ uniform sampler2D uLayer0, uLayer1, uLayer2, uLayer3, uLayer4;
 uniform vec4 uRect[${LAYERS}];
 uniform vec2 uInfo[${LAYERS}]; // opacity, mip level
 uniform vec2 uTurn[${LAYERS}]; // cos, sin
+uniform vec4 uBall[${LAYERS}]; // how round, spin, light from behind us, tilt of its rings
 uniform vec4 uDuckAt; // centre, size, in front
 uniform vec4 uDuckPull; // direction to the hole, stretch, opacity
 uniform vec3 uRipple; // radius, width, strength
@@ -172,6 +173,12 @@ float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
   q += dot(q, q.yzx + 33.33);
   return fract((q.x + q.y) * q.z);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 
 vec3 stars(vec2 p, float cell, float chance) {
@@ -200,9 +207,58 @@ vec4 layer(sampler2D image, vec4 rect, vec2 info, vec2 turn, vec2 at) {
   return textureLod(image, vec2(uv.x, 1.0 - uv.y), info.y) * inside * info.x;
 }
 
+// The same picture as a planet: a screen that swells into a ball, lit by the disk.
+vec4 planet(sampler2D image, vec4 rect, vec2 info, vec2 turn, vec4 ball, vec2 at) {
+  mat2 local = mat2(turn.x, turn.y, -turn.y, turn.x);
+  vec2 centre = rect.xy + rect.zw * 0.5;
+  vec2 size = mix(rect.zw * 0.5, vec2(rect.w * 0.56), ball.x);
+  vec2 p = local * (at - centre) / size;
+  vec2 a = abs(p);
+  if (max(a.x, a.y) > 2.3) return vec4(0.0);
+  // The outline goes from a rectangle to a circle.
+  float n = 2.0 / max(ball.x, 0.05);
+  float m = max(a.x, a.y);
+  m = m > 0.0 ? m * pow(pow(a.x / m, n) + pow(a.y / m, n), 1.0 / n) : 0.0;
+  vec2 light = local * (uHole - centre);
+  vec3 sun = normalize(vec3(light / max(length(light), uRadius), ball.z));
+  vec3 air = vec3(1.0, 0.5, 0.26);
+  // Rings around it, in the colours of the picture.
+  vec4 rings = vec4(0.0);
+  if (ball.w != 0.0 && ball.x > 0.5) {
+    vec2 e = mat2(0.96, 0.28, -0.28, 0.96) * p;
+    float far = length(vec2(e.x, e.y / ball.w));
+    float grown = smoothstep(0.5, 1.0, ball.x);
+    float wide = 1.35 + 0.8 * grown;
+    float band = smoothstep(1.32, 1.36, far) * (1.0 - smoothstep(wide - 0.05, wide, far));
+    if (band > 0.0 && (m > 1.0 || e.y * ball.w < 0.0)) {
+      float t = (far - 1.33) / 0.82;
+      vec3 tint = textureLod(image, vec2(0.12 + t * 0.7, 0.45), info.y + 2.0).rgb;
+      float grain = 0.45 + 0.55 * noise(vec2(t * 34.0, 2.0));
+      grain *= 0.15 + 0.85 * smoothstep(0.0, 0.03, abs(t - 0.62));
+      float bright = 0.35 + 0.65 * smoothstep(-0.8, 0.8, dot(normalize(p), sun.xy) + sun.z);
+      float cover = band * grain * grown * info.x * 0.85;
+      rings = vec4(mix(tint, vec3(1.0, 0.8, 0.58), 0.35) * bright, 1.0) * cover;
+    }
+  }
+  if (m > 1.0) {
+    float side = 0.25 + 0.75 * smoothstep(-0.5, 1.0, dot(p / m, sun.xy) + max(sun.z, 0.0));
+    return rings + vec4(air * exp((1.0 - m) * 11.0) * 0.45 * side * ball.x * info.x, 0.0) * (1.0 - rings.a);
+  }
+  vec2 s = length(p) > 0.0 ? p / length(p) * m : p;
+  float z = sqrt(max(1.0 - m * m, 0.0));
+  vec2 globe = vec2(atan(s.x, z + 0.0001), asin(clamp(s.y, -1.0, 1.0))) / 3.14159;
+  vec2 uv = mix(p * 0.5, globe, ball.x) + 0.5;
+  vec4 c = textureLod(image, vec2(fract(uv.x + ball.y), 1.0 - uv.y), info.y + ball.x * 0.5);
+  float lit = smoothstep(-0.45, 0.75, dot(vec3(s, z), sun));
+  vec3 shaded = c.rgb * mix(vec3(0.07, 0.05, 0.13), vec3(1.0, 0.87, 0.74) * mix(2.4, 1.15, dot(c.rgb, vec3(0.3, 0.6, 0.1))), lit)
+    + air * pow(1.0 - z, 3.0) * (0.12 + lit * 0.75);
+  float inside = 1.0 - smoothstep(1.0 - 1.5 / min(size.x, size.y), 1.0, m);
+  return rings + vec4(mix(c.rgb, shaded, ball.x), 1.0) * inside * info.x * (1.0 - rings.a);
+}
+
 vec4 behind(vec2 at) {
   vec4 c = vec4(0.0), s;
-  #define DRAW(n, image) if (uInfo[n].x > 0.0) { s = layer(image, uRect[n], uInfo[n], uTurn[n], at); c = s + c * (1.0 - s.a); }
+  #define DRAW(n, image) if (uInfo[n].x > 0.0) { s = uBall[n].x > 0.0 ? planet(image, uRect[n], uInfo[n], uTurn[n], uBall[n], at) : layer(image, uRect[n], uInfo[n], uTurn[n], at); c = s + c * (1.0 - s.a); }
   DRAW(0, uLayer0) DRAW(1, uLayer1) DRAW(2, uLayer2) DRAW(3, uLayer3) DRAW(4, uLayer4)
   return c;
 }
@@ -240,12 +296,6 @@ float lines(vec2 q, float lanes, float seed) {
   float width = (fract(a) - 0.5) * 6.28318 / lanes * r / (0.012 + 0.004 * r);
   return step(hash(vec2(lane + seed, floor(y))), 0.5) * exp(-width * width)
     * smoothstep(0.0, 0.05, head) * pow(1.0 - head, 2.5);
-}
-
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 
 // Two beams out of the poles.

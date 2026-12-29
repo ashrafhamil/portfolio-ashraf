@@ -6,31 +6,8 @@ import norismiza from "../assets/projek/norismiza.jpg";
 import kembara from "../assets/projek/kembaraumrah.jpg";
 import kedaikita from "../assets/projek/kedaikita.jpg";
 
+// Systems before plain websites. The homepage trip shows them in this order.
 export const projects = [
-  {
-    slug: "azmi-co-perak",
-    description:
-      "Website untuk Azmi & Co (Perak), firma penilaian dan pengurusan hartanah di Ipoh. Ada halaman servis, senarai hartanah dan borang pertanyaan.",
-    name: "Azmi & Co (Perak)",
-    kind: "Website syarikat hartanah di Ipoh",
-    services: ["website-bisnes"],
-    place: "Ipoh, Perak",
-    link: "https://azmicoperaksdnbhd.com/",
-    image: azmi,
-    alt: "Halaman utama website Azmi & Co Perak, firma penilaian hartanah di Ipoh",
-    title: "Website syarikat hartanah di Ipoh: Azmi & Co",
-    summary:
-      "Website untuk cawangan Perak sebuah firma penilaian, agensi dan pengurusan hartanah.",
-    about:
-      "Azmi & Co (Perak) menawarkan penilaian hartanah, agensi, pengurusan hartanah dan kajian pasaran dari pejabat di Greentown, Ipoh. Website ini mengumpulkan semua servis, latar belakang firma dan cara menghubungi cawangan Perak di satu tempat.",
-    features: [
-      "Penerangan setiap servis dan skop kerjanya",
-      "Sejarah firma dan profil pengarah cawangan",
-      "Senarai hartanah yang diuruskan di Perak",
-      "Borang pertanyaan ikut jenis servis",
-      "Peta, waktu pejabat dan nombor telefon",
-    ],
-  },
   {
     slug: "kembara-umrah",
     description:
@@ -53,6 +30,32 @@ export const projects = [
       "Semakan slip bayaran, resit dan invois",
       "Import dan eksport Excel",
       "Akses berbeza ikut peranan staf",
+    ],
+  },
+  {
+    slug: "teratak-paklong",
+    description:
+      "Sistem tempahan untuk Teratak Paklong, homestay dan ruang acara. Tetamu pilih tarikh dan unit yang kosong, pemilik urus semuanya di satu kalendar.",
+    name: "Teratak Paklong",
+    kind:
+      "Sistem tempahan homestay",
+    services: ["sistem-booking", "sistem-bisnes"],
+    place: "Malaysia",
+    link: "https://teratakpaklong.com/",
+    image: teratak,
+    alt: "Halaman utama website Teratak Paklong, homestay dan ruang acara",
+    title:
+      "Sistem tempahan homestay: Teratak Paklong",
+    summary:
+      "Sistem tempahan untuk homestay dan ruang acara, lengkap dengan kalendar untuk pemilik.",
+    about:
+      "Teratak Paklong ialah homestay dan ruang acara. Tetamu semak tarikh yang masih kosong, pilih unit dan teruskan tempahan melalui WhatsApp. Pemilik nampak semua tempahan dalam satu kalendar, dan dua tempahan yang sudah disahkan tak boleh bertindih.",
+    features: [
+      "Semak tarikh kosong untuk setiap unit",
+      "Tempahan disambung ke WhatsApp pemilik",
+      "Kalendar tempahan untuk pemilik",
+      "Pemilik boleh tambah tempahan sendiri",
+      "Galeri dan halaman pakej acara",
     ],
   },
   {
@@ -125,29 +128,27 @@ export const projects = [
     ],
   },
   {
-    slug: "teratak-paklong",
+    slug: "azmi-co-perak",
     description:
-      "Sistem tempahan untuk Teratak Paklong, homestay dan ruang acara. Tetamu pilih tarikh dan unit yang kosong, pemilik urus semuanya di satu kalendar.",
-    name: "Teratak Paklong",
-    kind:
-      "Sistem tempahan homestay",
-    services: ["sistem-booking", "sistem-bisnes"],
-    place: "Malaysia",
-    link: "https://teratakpaklong.com/",
-    image: teratak,
-    alt: "Halaman utama website Teratak Paklong, homestay dan ruang acara",
-    title:
-      "Sistem tempahan homestay: Teratak Paklong",
+      "Website untuk Azmi & Co (Perak), firma penilaian dan pengurusan hartanah di Ipoh. Ada halaman servis, senarai hartanah dan borang pertanyaan.",
+    name: "Azmi & Co (Perak)",
+    kind: "Website syarikat hartanah di Ipoh",
+    services: ["website-bisnes"],
+    place: "Ipoh, Perak",
+    link: "https://azmicoperaksdnbhd.com/",
+    image: azmi,
+    alt: "Halaman utama website Azmi & Co Perak, firma penilaian hartanah di Ipoh",
+    title: "Website syarikat hartanah di Ipoh: Azmi & Co",
     summary:
-      "Sistem tempahan untuk homestay dan ruang acara, lengkap dengan kalendar untuk pemilik.",
+      "Website untuk cawangan Perak sebuah firma penilaian, agensi dan pengurusan hartanah.",
     about:
-      "Teratak Paklong ialah homestay dan ruang acara. Tetamu semak tarikh yang masih kosong, pilih unit dan teruskan tempahan melalui WhatsApp. Pemilik nampak semua tempahan dalam satu kalendar, dan dua tempahan yang sudah disahkan tak boleh bertindih.",
+      "Azmi & Co (Perak) menawarkan penilaian hartanah, agensi, pengurusan hartanah dan kajian pasaran dari pejabat di Greentown, Ipoh. Website ini mengumpulkan semua servis, latar belakang firma dan cara menghubungi cawangan Perak di satu tempat.",
     features: [
-      "Semak tarikh kosong untuk setiap unit",
-      "Tempahan disambung ke WhatsApp pemilik",
-      "Kalendar tempahan untuk pemilik",
-      "Pemilik boleh tambah tempahan sendiri",
-      "Galeri dan halaman pakej acara",
+      "Penerangan setiap servis dan skop kerjanya",
+      "Sejarah firma dan profil pengarah cawangan",
+      "Senarai hartanah yang diuruskan di Perak",
+      "Borang pertanyaan ikut jenis servis",
+      "Peta, waktu pejabat dan nombor telefon",
     ],
   },
   {

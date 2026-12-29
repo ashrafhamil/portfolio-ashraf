@@ -6,6 +6,7 @@ import { times } from "../data/trip.js";
 const root = document.documentElement;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (t) => t * t * (3 - 2 * t);
+const soft = (t) => (t + smooth(t)) / 2;
 // 0 before a, 1 between b and c, 0 after d
 const during = (t, a, b, c, d) => smooth(clamp((t - a) / (b - a))) * (1 - smooth(clamp((t - c) / (d - c))));
 
@@ -103,12 +104,13 @@ function move(now) {
   duck.style.transform = `translate(-50%, -50%) translate(${near * 40}vw, ${-near * 34}svh) rotate(${far * 300}deg) scale(${0.25 + near * 1.1})`;
 
   // Slingshot. The project in front whips around the hole. Right behind it, the hole bends its
-  // light into a ring, and out of that ring swings the next project.
+  // light into a ring, and out of that ring swings the next project. On the way it is a planet:
+  // the flat screen swells into a ball when it leaves, and opens up again when it arrives.
   const k = (t - times.slide) / times.slideStep;
   const step = Math.floor(k);
   const go = clamp((k - step - 0.12) / 0.76) * 2;
   // Slows down at the ring, halfway.
-  const at = Math.min(slides.length - 1, step + (smooth(clamp(go)) + smooth(clamp(go - 1))) / 2);
+  const at = Math.min(slides.length - 1, step + (soft(clamp(go)) + soft(clamp(go - 1))) / 2);
   // Every other swing goes around the opposite way.
   trip.swing = Math.floor(at + 0.5);
   const way = step % 2 ? 1 : -1;
@@ -122,15 +124,20 @@ function move(now) {
     const front = (1 + Math.cos(angle)) / 2; // 0 behind the hole, 1 closest to us
     const side = Math.sin(angle) * way;
     const depth = Math.pow(front, 1.5);
-    const size = 0.3 + 0.7 * depth;
+    const size = 0.42 + 0.58 * depth;
     const turn = side * 0.55 || 0;
-    const px = hole.x * vw * (1 - depth) + x * depth + side * Math.min(vw * 0.3, vh * 0.55);
-    const py = hole.y * vh * (1 - depth) + y * depth;
+    const ball = 1 - smooth(clamp((front - 0.62) / 0.35));
+    // The whole planet stays on screen, and below the hole on a narrow one.
+    const room = el.offsetHeight * size * 0.66;
+    const wish = hole.x * vw * (1 - depth) + x * depth + side * (vw > vh ? Math.min(vw * 0.34, vh * 0.62) : vw * 0.27);
+    const px = wish + (clamp(wish, room, vw - room) - wish) * ball;
+    const py = hole.y * vh * (1 - depth) + y * depth + (vw > vh ? 0 : side * side * vh * 0.1);
     el.style.transform = `translate(${px - x}px, ${py - y}px) rotate(${turn}rad) scale(${size})`;
     s.classList.toggle("on", on && front > 0.8);
     s.style.opacity = on ? 1 : 0;
     s.querySelector(".label").style.opacity = smooth(clamp((front - 0.965) / 0.03));
-    scene(s, on ? 1 : 0, turn, size);
+    const spin = u * Math.abs(u) * 6 * ball;
+    scene(s, on ? 1 : 0, turn, size, [ball, spin, 0.2 - 0.9 * Math.cos(angle), [0.24, 0, -0.36][i]]);
   });
 
   // Out of the hole, then back in. The stage moves them, see fall() and dragWords().
@@ -155,9 +162,9 @@ function move(now) {
   });
 }
 
-function scene(item, amount, turn = 0, size = 1) {
+function scene(item, amount, turn = 0, size = 1, ball) {
   const shot = item.querySelector("[data-lens]");
-  shot.scene = { show: amount, turn, size };
+  shot.scene = { show: amount, turn, size, ball };
 }
 
 export const scenes = {
