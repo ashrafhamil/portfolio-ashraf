@@ -65,9 +65,7 @@ const schema = {
 
       <div class="works" aria-labelledby="projek" role="region">
         <h2 class="quiet" id="projek">Projek</h2>
-        <div class="track">
-          {projects.slice(0, 3).map((p, i) => <Work p={p} as="slide" flip={i % 2 === 1} hole={i % 2 ? left : right} tall={{ x: i % 2 ? 0 : 1, y: 0.25, r: 0.11 }} />)}
-        </div>
+        {projects.slice(0, 3).map((p, i) => <Work p={p} as="slide" flip={i % 2 === 1} hole={i % 2 ? left : right} tall={{ x: i % 2 ? 0 : 1, y: 0.25, r: 0.11 }} />)}
         {projects.slice(3, 5).map((p, i) => <Work p={p} as="orb" flip={i % 2 === 0} hole={i % 2 ? right : left} tall={{ x: i % 2 ? 1 : 0, y: 0.25, r: 0.11 }} />)}
         {projects.slice(5).map((p, i) => <Work p={p} as="stand" flip={i % 2 === 0} hole={i % 2 ? right : left} tall={{ x: i % 2 ? 1 : 0, y: 0.25, r: 0.11 }} />)}
       </div>

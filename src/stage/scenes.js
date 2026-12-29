@@ -33,7 +33,6 @@ function measure() {
       el,
       pin: el.firstElementChild,
       lines: all(".line"),
-      track: el.querySelector(".track"),
       slides: all(".slide"),
       orbs: all(".orb"),
       stands: all(".stand"),
@@ -50,8 +49,13 @@ function measure() {
   trip.unit = pin.clientHeight;
   trip.top = el.getBoundingClientRect().top + scrollY;
   const offset = pin.getBoundingClientRect().top;
-  trip.track.style.transform = `translate3d(${(1 - slides.length) * 100}vw, 0, 0)`;
-  // The last sideways project is swallowed too, so its words come first here.
+  trip.shots = slides.map((s) => {
+    const shot = s.querySelector(".shot");
+    shot.style.transform = "";
+    const spot = rest(shot);
+    return { ...spot, y: spot.y - offset };
+  });
+  // The last orbiting project is swallowed too, so its words come first here.
   trip.words = [slides.at(-1), ...orbs].map((item) => {
     const words = [...item.querySelectorAll("h3, p")];
     for (const w of words) w.style.transform = "";
@@ -75,10 +79,12 @@ function reset() {
   trip = null;
 }
 
-function move() {
+let hole = { x: 0.5, y: 0.2, r: 0.1 };
+function move(now) {
+  if (now) hole = now;
   if (!trip) return;
   if (!trip.el.isConnected) return (trip = null);
-  const { lines, track, slides, orbs, stands, duck, note } = trip;
+  const { lines, slides, shots, orbs, stands, duck, note } = trip;
   const t = (scrollY - trip.top) / trip.unit;
   trip.t = t;
 
@@ -96,14 +102,36 @@ function move() {
   duck.style.pointerEvents = far > 0.2 && far < 0.95 ? "auto" : "none";
   duck.style.transform = `translate(-50%, -50%) translate(${near * 40}vw, ${-near * 34}svh) rotate(${far * 300}deg) scale(${0.25 + near * 1.1})`;
 
-  // Sideways. Each project gets a moment at the middle.
+  // Slingshot. The project in front whips around the hole. Right behind it, the hole bends its
+  // light into a ring, and out of that ring swings the next project.
   const k = (t - times.slide) / times.slideStep;
   const step = Math.floor(k);
-  const at = clamp(step + smooth(k - step) * 0.65 + (k - step) * 0.35, -1.1, slides.length - 1);
-  const along = t > times.slide - times.slideStep * 1.1 && t < times.orb;
-  track.style.transform = `translate3d(${-at * 100}vw, 0, 0)`;
-  show(track, along ? 1 - clamp((t - times.orb + 0.15) / 0.15) : 0);
-  for (const s of slides) scene(s, along ? 1 : 0);
+  const go = clamp((k - step - 0.12) / 0.76) * 2;
+  // Slows down at the ring, halfway.
+  const at = Math.min(slides.length - 1, step + (smooth(clamp(go)) + smooth(clamp(go - 1))) / 2);
+  // Every other swing goes around the opposite way.
+  trip.swing = Math.floor(at + 0.5);
+  const way = step % 2 ? 1 : -1;
+  const vw = innerWidth;
+  const vh = trip.unit;
+  slides.forEach((s, i) => {
+    const u = at - i;
+    const on = u >= -0.5 && u < 0.5 && t < times.orb;
+    const { el, x, y } = shots[i];
+    const angle = u * Math.PI * 2;
+    const front = (1 + Math.cos(angle)) / 2; // 0 behind the hole, 1 closest to us
+    const side = Math.sin(angle) * way;
+    const depth = Math.pow(front, 1.5);
+    const size = 0.3 + 0.7 * depth;
+    const turn = side * 0.55 || 0;
+    const px = hole.x * vw * (1 - depth) + x * depth + side * Math.min(vw * 0.3, vh * 0.55);
+    const py = hole.y * vh * (1 - depth) + y * depth;
+    el.style.transform = `translate(${px - x}px, ${py - y}px) rotate(${turn}rad) scale(${size})`;
+    s.classList.toggle("on", on && front > 0.8);
+    s.style.opacity = on ? 1 : 0;
+    s.querySelector(".label").style.opacity = smooth(clamp((front - 0.965) / 0.03));
+    scene(s, on ? 1 : 0, turn, size);
+  });
 
   // Out of the hole, then back in. The stage moves them, see fall() and dragWords().
   orbs.forEach((orb, i) => {
@@ -127,9 +155,9 @@ function move() {
   });
 }
 
-function scene(item, amount, turn = 0) {
+function scene(item, amount, turn = 0, size = 1) {
   const shot = item.querySelector("[data-lens]");
-  shot.scene = { show: amount, turn };
+  shot.scene = { show: amount, turn, size };
 }
 
 export const scenes = {
@@ -140,5 +168,7 @@ export const scenes = {
     if (!trip) return [];
     return trip.words[Math.max(-1, Math.floor((trip.t - times.orb) / times.orbStep)) + 1] ?? [];
   },
+  // Which project is orbiting now. Changes at the moment of the ring.
+  swing: () => (trip && trip.t > times.slide - 0.5 && trip.t < times.orb ? trip.swing : null),
   owns: (el) => Boolean(trip && el.closest(".orb, .slide:last-child")),
 };

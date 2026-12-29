@@ -401,6 +401,7 @@ html:not(.live) .hint,
 
   .say,
   .trip .works,
+  .slide,
   .orb,
   .stand {
     position: absolute;
@@ -411,7 +412,7 @@ html:not(.live) .hint,
   }
 
   .line,
-  .track,
+  .slide,
   .orb,
   .stand {
     opacity: 0;
@@ -435,17 +436,9 @@ html:not(.live) .hint,
     pointer-events: none;
   }
 
-  .track {
-    display: flex;
-    width: max-content;
-    height: 100%;
-  }
-
   .slide {
     justify-content: center;
-    width: 100vw;
-    min-height: 0;
-    padding-top: 22svh;
+    padding-top: 24svh;
   }
 
   .pin .work a {

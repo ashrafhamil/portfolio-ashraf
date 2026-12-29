@@ -91,9 +91,10 @@ canvas.addEventListener("webglcontextrestored", boot);
 
 let inside = false;
 let sunk = false;
+let swing = null;
 function react(event, value, pulled) {
   if (event === "measure") return scenes.measure();
-  if (event === "move") return scenes.move();
+  if (event === "move") return scenes.move(value);
   if (event === "frame") {
     sound?.near(value.r);
     if (value.inside > 0.5 !== inside) {
@@ -103,6 +104,14 @@ function react(event, value, pulled) {
     if (value.sink > 0.5 !== sunk) {
       sunk = !sunk;
       sound?.pass();
+    }
+    const now = scenes.swing();
+    if (now !== swing) {
+      if (now !== null && swing !== null) {
+        stage?.ping(0.8);
+        sound?.pass();
+      }
+      swing = now;
     }
     dragWords(pulled);
     root.classList.toggle("blast", words.length > 0 || value.warp > 0.3);
@@ -118,12 +127,12 @@ function react(event, value, pulled) {
 let words = [];
 function gatherWords() {
   dropWords();
-  const all = [...document.querySelectorAll("main :is(p, h2, h3, dl, form, .job)")];
+  const all = [...document.querySelectorAll(".ui-home, .ui-end > *, main :is(p, h2, h3, li, dl, form, .job, .face, .links > *)")];
   words = all
     .filter((el) => !scenes.owns(el) && !el.querySelector("[data-lens]") && !el.closest("[data-lens]") && !all.some((o) => o !== el && o.contains(el)))
     .map((el) => {
       const box = el.getBoundingClientRect();
-      return { el, box, x: box.left + box.width / 2, y: box.top + box.height / 2, scroll: scrollY };
+      return { el, box, x: box.left + box.width / 2, y: box.top + box.height / 2, scroll: scrollY, pinned: Boolean(el.closest(".ui")) };
     })
     .filter(({ box }) => box.width && box.bottom > 0 && box.top < innerHeight);
 }

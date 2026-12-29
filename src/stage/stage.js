@@ -210,15 +210,15 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
       const box = el.getBoundingClientRect();
       const reach = height * 0.35;
       const gap = Math.max(-box.bottom, box.top - height, 0);
-      const { show = 1, turn = 0 } = el.scene || {};
+      const { show = 1, turn = 0, size = 1 } = el.scene || {};
       if (gap >= reach || box.width === 0 || show === 0) continue;
       if (box.right < -width * 0.15 || box.left > width * 1.15) continue;
       const entry = textureFor(el);
       if (!entry.texture) continue;
       const pad = entry.pad || 0;
       // The box around a turned picture is bigger than the picture.
-      const w = turn ? el.offsetWidth : box.width;
-      const h = turn ? el.offsetHeight : box.height;
+      const w = turn ? el.offsetWidth * size : box.width;
+      const h = turn ? el.offsetHeight * size : box.height;
       entry.born = Math.min(1, entry.born + (still ? 1 : 0.05));
       list.push({
         entry,
@@ -497,7 +497,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     if (still) settled = false;
     else watch(real);
     if (dead) return;
-    onEvent("move");
+    onEvent("move", hole);
     step(dt);
     draw();
     onEvent("frame", hole, pulled);
