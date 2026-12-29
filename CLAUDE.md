@@ -10,6 +10,7 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - `src/data/services.js`: services, one page each at `/<slug>/`
 - `src/data/projects.js`: client projects, one page each at `/projek/<slug>/`
 - `src/data/site.js`: WhatsApp number and social links
+- `src/data/tech.js`: every tool yap has used, listed at `/tech/`, plus the names that circle the hole on the homepage. Only add tools found in the v1 skills list or in the code of a real project.
 - `src/components/Ask.astro`: sentence form that opens WhatsApp with the message filled in
 - `src/components/Work.astro`: one project block; `Finale.astro`: closing section with the form and links
 - `src/layouts/Base.astro`: meta tags, sky canvas, fixed controls, analytics
@@ -33,6 +34,7 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - Holding the hole charges it for 2.6 s (`stepGrip()` in `stage.js`): it swallows the page, then letting go makes it collapse, go black and explode. It explodes by itself after 4.2 s. A quick tap only sends a ripple. Everything during the effect is measured in `uUnit` (the resting radius), because `uRadius` shrinks to almost nothing. Words that are plain HTML are moved by `dragWords()` in `main.js`, with the same formula as `fall()` in the shader: change both together. That includes the fixed bar at the top: nothing on screen may stay behind while the hole eats the page. Keep it to one flash per blast.
 - The homepage trip (`.trip`) is one pinned screen played by scrolling: into the hole, projects that orbit the hole (behind it, each one is bent into a ring and the next comes out of that ring; on the way each picture rounds off into a lit drop but stays readable, `drop()` in `shaders.js`; yap rejected spinning planets with rings; each project takes a different way out, set by `sides` in `trip.js`), projects thrown out of the hole, then the world turning over. `src/data/trip.js` holds the times and the hole's path (`data-path`, in screens scrolled), `src/stage/scenes.js` moves the page to match. Change times only in `trip.js`. No two scenes should put the hole left, then right, again: yap found that repetitive.
 - Without WebGL or with motion stopped, the trip falls back to a plain vertical list that uses each project's `data-hole`. Its CSS is under `.js:not(.flat, .calm)`.
+- The names in `.orbit` (homepage, `moveBelt()` in `scenes.js`) are plain HTML moved around the hole. Three rings on wide screens, one on portrait, a plain list without WebGL or motion.
 - Secret: a duck drifts through the tunnel. Clicking it shows a link to v1.
 - If the shader or hero changes, remake `public/black-hole.webp` (hero without text, square, 140vmin) and run `scripts/og.mjs`.
 - The display font is Mona Sans (OFL) cut to one width and weight, renamed as its licence requires.
@@ -49,4 +51,4 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - Share pictures: `public/og-image.jpg` for the homepage, `public/og/<slug>.jpg` for every other page, made by `scripts/og.mjs`. Run it after changing a service, project name or project picture. The og title is the title without the name, or `ogTitle`.
 - URLs end with a slash. The sitemap is generated at build time and leaves out v1.
 - v1 stays `noindex`, so do not block `/v1/` in robots.txt (Google must be able to read the tag).
-- Branches: `v2` is the version yap approved on 2026-12-29 (58c431f) and stays as it is. `v3` was merged into `master` and went live the same day. Vercel deploys `master` to ashrafhamil.com.
+- Branches: `v2` is the version yap approved on 2026-12-29 (58c431f) and stays as it is. `v3` was merged into `master` and went live the same day. Vercel deploys `master` to ashrafhamil.com. `v4` adds the tools section and `/tech/`; not live until yap says so.

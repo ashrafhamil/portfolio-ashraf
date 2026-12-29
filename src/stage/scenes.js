@@ -23,6 +23,7 @@ function show(el, amount) {
 }
 
 function measure() {
+  measureBelt();
   const el = document.querySelector(".trip");
   if (!el || root.matches(".flat, .calm")) {
     if (trip) reset();
@@ -80,9 +81,79 @@ function reset() {
   trip = null;
 }
 
+// Names of tools that circle the hole on the homepage, each ring at its own speed.
+let belt = null;
+let spin = 0;
+let before = 0;
+
+function measureBelt() {
+  const el = document.querySelector(".orbit");
+  const items = el ? [...el.children] : [];
+  if (!el || root.matches(".flat, .calm")) {
+    for (const styled of document.querySelectorAll(".tech [style]")) styled.removeAttribute("style");
+    belt = null;
+    return;
+  }
+  const shown = items.filter((li) => li.offsetWidth);
+  // A narrow screen has room for one ring only.
+  const ringOf = (li) => (innerWidth > innerHeight ? Number(li.dataset.ringNo) : 1);
+  const count = {};
+  for (const li of shown) count[ringOf(li)] = (count[ringOf(li)] ?? 0) + 1;
+  const seen = {};
+  belt = {
+    el,
+    section: el.closest("section"),
+    say: el.nextElementSibling,
+    items: shown.map((li) => {
+      const ring = ringOf(li);
+      const nth = (seen[ring] = (seen[ring] ?? 0) + 1) - 1;
+      return { li, label: li.firstElementChild, half: li.offsetWidth / 2, ring, start: (nth / count[ring] + ring * 0.13) * Math.PI * 2 };
+    }),
+  };
+}
+
+function moveBelt() {
+  const now = performance.now();
+  // Stands still while the hole is eating the page, so main.js can drag the names.
+  if (!root.classList.contains("blast")) spin += Math.min(50, now - before) / 1000;
+  before = now;
+  if (!belt?.el.isConnected) return (belt = null);
+  const box = belt.section.getBoundingClientRect();
+  const vw = innerWidth;
+  const vh = belt.el.clientHeight;
+  if (box.top > vh || box.bottom < 0) return;
+  // The names come out of the hole on the way in, and fall back into it on the way out.
+  const t = -box.top / vh;
+  const last = box.height / vh - 1;
+  const open = smooth(clamp((t + 0.45) / 0.5)) * (1 - smooth(clamp((t - last + 0.12) / 0.42)));
+  belt.say.style.opacity = 1 - smooth(clamp((t - last - 0.02) / 0.25));
+  const wide = vw > vh;
+  const least = Math.min(vw, vh);
+  const top = belt.el.getBoundingClientRect().top;
+  const roll = (hole.turn ?? 0) + Math.PI;
+  for (const { li, label, half, ring, start } of belt.items) {
+    const rx = wide ? Math.min(vw * 0.43, vh * 0.92) * [0.42, 0.7, 1][ring - 1] : vw * 0.36;
+    const ry = wide ? vh * [0.13, 0.225, 0.33][ring - 1] : vh * 0.27;
+    const angle = start + (spin * 0.2) / Math.sqrt(ring) + (1 - open) * 3;
+    const front = (1 + Math.sin(angle)) / 2; // 0 behind the hole, 1 closest to us
+    const ex = Math.cos(angle) * rx * open;
+    const ey = Math.sin(angle) * ry * open;
+    const size = (0.72 + (wide ? 0.5 : 0.32) * front) * (0.3 + 0.7 * open);
+    const room = Math.max(0, vw / 2 - half * size - 10);
+    const x = clamp(ex * Math.cos(roll) - ey * Math.sin(roll), -room, room);
+    const y = ex * Math.sin(roll) + ey * Math.cos(roll);
+    // Hidden while it passes behind the hole.
+    const clear = front > 0.5 ? 1 : smooth(clamp((Math.hypot(x, y) / (hole.r * least) - 1.15) / 0.5));
+    li.style.translate = `calc(${hole.x * vw + x}px - 50%) calc(${hole.y * innerHeight - top + y}px - 50%)`;
+    li.style.opacity = open * clear * (0.45 + 0.55 * front);
+    label.style.scale = size;
+  }
+}
+
 let hole = { x: 0.5, y: 0.2, r: 0.1 };
 function move(now) {
   if (now) hole = now;
+  moveBelt();
   if (!trip) return;
   if (!trip.el.isConnected) return (trip = null);
   const { lines, slides, shots, orbs, stands, duck, note } = trip;

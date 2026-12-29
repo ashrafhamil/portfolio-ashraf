@@ -712,6 +712,121 @@ html:not(.live) .hint,
   color: var(--dim);
 }
 
+/* Tools around the hole */
+.tech {
+  height: 210svh;
+}
+
+.tech-in {
+  position: sticky;
+  top: 0;
+  overflow: clip;
+  height: 100svh;
+}
+
+.orbit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.orbit li {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+
+.orbit span {
+  display: block;
+  font: 760 clamp(1.15rem, 1.75vw, 1.7rem) / 1 var(--display);
+  white-space: nowrap;
+  text-shadow: 0 0 0.5em var(--space), 0 0 0.2em var(--space);
+}
+
+.tech-say {
+  position: absolute;
+  right: var(--edge);
+  bottom: calc(2rem + env(safe-area-inset-bottom));
+  left: var(--edge);
+}
+
+.tech h2 {
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+}
+
+.tech p {
+  margin-top: 0.6rem;
+  color: var(--dim);
+}
+
+.tech a {
+  color: var(--light);
+}
+
+/* A plain list when nothing moves */
+:is(html:not(.js), .flat, .calm) {
+  .tech {
+    height: auto;
+  }
+
+  .tech-in {
+    position: static;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2rem;
+    justify-content: center;
+    height: auto;
+    min-height: 90svh;
+    padding: 10svh var(--edge);
+  }
+
+  .orbit,
+  .orbit li,
+  .orbit span,
+  .tech-say {
+    position: static;
+    opacity: 1;
+  }
+
+  .orbit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.75rem;
+  }
+}
+
+@media (orientation: portrait), (max-height: 519px) {
+  .js:not(.flat, .calm) .orbit .big {
+    display: none;
+  }
+}
+
+/* All tools */
+.kit {
+  padding: 9svh var(--edge);
+}
+
+.kit h2 {
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+}
+
+.kit p {
+  max-width: 48ch;
+  margin-top: 0.75rem;
+  color: var(--dim);
+}
+
+.kit ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em 1em;
+  max-width: min(20em, 72vw);
+  margin-top: 1.5rem;
+  font: 760 clamp(1.5rem, 3.4vw, 3rem) / 1.1 var(--display);
+  letter-spacing: -0.02em;
+}
+
 /* Person */
 .person {
   padding: 10svh var(--edge);
@@ -1138,5 +1253,11 @@ html:not(.live) .hint,
 
   .open h1 {
     font-size: 2.25rem;
+  }
+}
+
+@media (max-width: 599px) {
+  .kit ul {
+    max-width: none;
   }
 }

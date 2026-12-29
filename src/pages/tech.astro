@@ -1,0 +1,56 @@
+---
+import Base from "../layouts/Base.astro";
+import Finale from "../components/Finale.astro";
+import { groups, total } from "../data/tech.js";
+
+const link = (path) => new URL(path, Astro.site).href;
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Ashraf Hamil", item: link("/") },
+    { "@type": "ListItem", position: 2, name: "Tech yang saya guna" },
+  ],
+};
+
+// The hole keeps to the right, clear of the names, and never sits the same way twice.
+const wide = [
+  { x: 1, y: 0.62, r: 0.15, tilt: 0.3 },
+  { x: 0.93, y: 0.36, r: 0.1, tilt: 1.1 },
+  { x: 1.06, y: 0.5, r: 0.24, tilt: 0.16 },
+  { x: 0.92, y: 0.7, r: 0.09, tilt: 0.5 },
+];
+const tall = [
+  { x: 1.16, y: 0.9, r: 0.13, tilt: 0.3 },
+  { x: 1.2, y: 0.2, r: 0.14, tilt: 1.1 },
+  { x: 1.2, y: 0.8, r: 0.16, tilt: 0.16 },
+  { x: 1.14, y: 0.4, r: 0.11, tilt: 0.5 },
+];
+---
+
+<Base
+  title="Tech Stack: AWS, Laravel, Next.js | Ashraf Hamil"
+  description={`${total} tech yang pernah saya guna untuk bina sistem dan website: AWS, Cloudflare, Docker, GitHub, GitLab, Bitbucket, Laravel, Next.js dan lain-lain.`}
+  image="/og/tech.jpg"
+  imageAlt="Tech yang Ashraf Hamil guna untuk bina sistem"
+  schema={schema}
+>
+  <section class="open" data-hole='{"x":0.88,"y":0.3,"r":0.17,"tilt":0.24}' data-hole-tall='{"x":0.84,"y":0.19,"r":0.16}'>
+    <h1>{total} tech yang pernah saya guna</h1>
+    <p>Anda tak perlu kenal semua ini. Cukup tahu yang saya boleh pilih alat yang sesuai dengan kerja anda, dari database sampai ke server.</p>
+  </section>
+
+  {
+    groups.map((g, i) => (
+      <section class="kit" data-hole={JSON.stringify(wide[i % 4])} data-hole-tall={JSON.stringify(tall[i % 4])}>
+        <h2>{g.name}</h2>
+        <p>{g.note}</p>
+        <ul>
+          {g.items.map((name) => <li>{name}</li>)}
+        </ul>
+      </section>
+    ))
+  }
+
+  <Finale />
+</Base>
