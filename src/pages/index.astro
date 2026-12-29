@@ -16,8 +16,8 @@ const right = { x: 0.82, y: 0.3, r: 0.1, tilt: 0.16 };
 const left = { x: 0.18, y: 0.3, r: 0.1, tilt: 0.16 };
 // The more it swallows, the bigger and brighter it gets.
 const feeding = [
-  { p: -0.15, x: 0.5, y: 0.45, r: 0.11, tilt: 0.42, glow: 0.7, tall: { r: 0.14 } },
-  { p: done, x: 0.5, y: 0.45, r: 0.17, tilt: 0.42, glow: 1.15, tall: { r: 0.21 } },
+  { p: -0.15, x: 0.5, y: 0.45, r: 0.11, tilt: 0.42, glow: 0.7, tall: { y: 0.42, r: 0.14 } },
+  { p: done, x: 0.5, y: 0.45, r: 0.17, tilt: 0.42, glow: 1.15, tall: { y: 0.42, r: 0.21 } },
 ];
 const business = {
   "@type": "LocalBusiness",
@@ -75,7 +75,7 @@ const schema = {
     <div class="chores-in">
       <h2>Masih buat semua ini secara manual?</h2>
       <ul data-chores>
-        {chores.map((c) => <li style={`--x: ${c.wide[0]}; --y: ${c.wide[1]}; --tx: ${c.tall[0]}; --ty: ${c.tall[1]}`}><Fragment set:html={c.icon} /><span>{c.text}</span></li>)}
+        {chores.map((c) => <li style={`--x: ${c.wide[0]}; --y: ${c.wide[1]}; --tx: ${c.tall[0]}; --ty: ${c.tall[1]}; --w: ${c.size[0]}; --h: ${c.size[1]}`} data-paper={c.paper}><Fragment set:html={c.icon} /><span>{c.text}</span></li>)}
       </ul>
     </div>
   </section>

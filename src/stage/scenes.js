@@ -125,11 +125,14 @@ function measureChores() {
     const word = [...li.querySelectorAll("i")];
     const first = li.getBoundingClientRect();
     if (first.left + first.width / 2 < hole.x * innerWidth) word.reverse();
-    const letters = [li.querySelector("svg"), ...word];
+    // The icon holds the place of the paper, which is drawn by papers.js.
+    const icon = li.querySelector("svg");
+    const letters = [icon, ...word];
     for (const el of letters) el.style.transform = el.style.color = el.style.opacity = "";
     return {
       li,
       at: null,
+      paper: { name: li.dataset.paper, w: +li.style.getPropertyValue("--w"), h: +li.style.getPropertyValue("--h"), wide: icon.getBoundingClientRect().width },
       letters: letters.map((el) => {
         const box = el.getBoundingClientRect();
         return { el, x: box.left + box.width / 2, y: box.top + box.height / 2 - offset };
@@ -159,24 +162,34 @@ function moveChores() {
   const { section, pin, jobs, say } = chores;
   const vh = pin.clientHeight;
   const t = -section.getBoundingClientRect().top / vh;
-  if (t < -1.2 || t > section.offsetHeight / vh + 0.2) return;
+  if (t < -1.2 || t > section.offsetHeight / vh + 0.2) return (chores.list.scene = undefined);
+  const top = pin.getBoundingClientRect().top;
   const end = pace.first + pace.step * (jobs.length - 1) + pace.last;
   say.style.opacity = smooth(clamp((t + 0.5) / 0.4)) * (1 - smooth(clamp((t - end + 0.15) / 0.3)));
   const hx = hole.x * innerWidth;
   const hy = hole.y * vh;
   const rim = hole.r * Math.min(innerWidth, vh);
   let eaten = 0;
+  chores.pull = null;
   jobs.forEach((job, i) => {
-    job.li.style.opacity = smooth(clamp((t + 0.55 - i * 0.03) / 0.3));
+    const shown = smooth(clamp((t + 0.55 - i * 0.03) / 0.3));
+    job.li.style.opacity = shown;
     const u = clamp((t - pace.first - i * pace.step) / pace.last);
     if (u > 0.85) eaten++;
+    const { letters, paper } = job;
+    const lead = letters[0];
+    Object.assign(paper, { x: lead.x, y: lead.y + top, size: paper.wide / paper.w, go: u, show: shown });
+    // The one that is deepest in, for the sound: how far it is, and on which side of the hole.
+    if (u > 0 && u < 0.95 && !(chores.pull?.u > u)) {
+      const angle = Math.atan2(lead.y - hy, lead.x - hx) + Math.pow(clamp(u * 1.55), 1.8) * 4.4;
+      chores.pull = { u, side: Math.cos(angle) };
+    }
     if (u === job.at) return;
     job.at = u;
-    const { letters } = job;
-    const lead = letters[0];
     const flip = lead.x < hx;
     letters.forEach((letter, j) => {
-      const wait = j && Math.min(1, 0.14 + j * 0.05);
+      if (!j) return;
+      const wait = Math.min(1, 0.4 + j * 0.03);
       const p = clamp(u * 1.55 - wait * 0.55);
       const style = letter.el.style;
       if (p === 0) return (style.transform = style.color = style.opacity = "");
@@ -202,6 +215,7 @@ function moveChores() {
     });
   });
   chores.eaten = eaten;
+  chores.list.scene = { papers: t < end ? jobs.map((job) => job.paper) : [] };
 }
 
 let hole = { x: 0.5, y: 0.2, r: 0.1 };
@@ -300,6 +314,8 @@ export const scenes = {
     if (!trip) return [];
     return trip.words[Math.max(-1, Math.floor((trip.t - times.orb) / times.orbStep)) + 1] ?? [];
   },
+  // The job that is being pulled in right now.
+  pull: () => (chores?.list.isConnected && chores.pull) || null,
   // How many jobs are gone.
   eaten: () => chores?.eaten ?? 0,
   // Which project is orbiting now. Changes at the moment of the ring.

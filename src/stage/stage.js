@@ -1,5 +1,6 @@
 import { quadVertex, gasFragment, traceFragment, diskFragment, bloomFragment, viewFragment, LAYERS } from "./shaders.js";
 import { createForge } from "./forge.js";
+import { createPapers } from "./papers.js";
 
 const LENS = 2.4;
 const ROLL = -0.24;
@@ -73,6 +74,8 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   let lensed = [];
   let forge = null;
   let forgeAt = null;
+  let papers = null;
+  let desk = null;
   let dead = false;
   let built = "";
 
@@ -165,6 +168,8 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     const logos = document.querySelector("[data-forge]");
     if (logos && !still) (forge ??= createForge(gl, link, innerWidth < 700 ? 12000 : 20000))?.use(logos);
     forgeAt = still ? null : logos;
+    desk = still ? null : document.querySelector("[data-chores]");
+    if (desk) papers ??= createPapers(gl, link);
     for (const el of textures.keys()) {
       if (!el.isConnected) {
         gl.deleteTexture(textures.get(el).texture);
@@ -512,7 +517,13 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     gl.uniform4f(at("uDuckPull"), dx / len, dy / len, 1 + duck.fall * duck.fall * 4, shown);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    // 4. Sparks
+    // 4. Papers and sparks
+    if (papers && desk?.scene?.papers.length && collapse < 0.9) {
+      papers.draw(desk.scene.papers, {
+        x: hx, y: hy, w: canvas.width, h: canvas.height, radius, unit, area, swirl, scale, time: clock, px: pointer.sx, py: pointer.sy,
+      });
+      gl.bindVertexArray(vao);
+    }
     if (forge && forgeAt?.scene?.open > 0 && !nova.lit) {
       forge.draw({
         x: hx, y: hy, w: canvas.width, h: canvas.height, radius, roll, tilt, scale, time: clock,

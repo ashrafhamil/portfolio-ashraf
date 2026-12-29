@@ -241,6 +241,42 @@ export function createSound(ctx = new AudioContext()) {
     }
   }
 
+  // The pull of the hole on one thing: wind through three narrow gaps, over a growl that flutters.
+  let vortex = null;
+  function spiral() {
+    const out = gain(0);
+    const pan = ctx.createStereoPanner();
+    out.connect(pan).connect(effects);
+    const far = gain(0.6);
+    pan.connect(far).connect(hall);
+    const wind = ctx.createBufferSource();
+    wind.buffer = hiss;
+    wind.loop = true;
+    const bands = [0.9, 0.7, 0.4].map((level, i) => {
+      const band = filter("bandpass", 200 * (i + 1), 7);
+      wind.connect(band).connect(gain(level * 1.5)).connect(out);
+      return band;
+    });
+    const dark = filter("lowpass", 170, 7);
+    const growl = gain(0.16);
+    dark.connect(growl).connect(out);
+    const tones = [55, 82.6, 110.4].map((f) => {
+      const o = ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = f;
+      o.connect(dark);
+      o.start();
+      return o;
+    });
+    const wobble = ctx.createOscillator();
+    const flutter = gain(0.09);
+    wobble.frequency.value = 3;
+    wobble.connect(flutter).connect(growl.gain);
+    wobble.start();
+    wind.start();
+    return { out, pan, bands, dark, tones, wobble, u: 0, force: 0 };
+  }
+
   let on = false;
   let gulped = -1;
   const play = (fn) => (...values) => {
@@ -280,17 +316,61 @@ export function createSound(ctx = new AudioContext()) {
       muffle.frequency.setTargetAtTime(open, ctx.currentTime, 0.4);
     },
     tick: play((at, step = 0) => tone("sine", BELLS[step % BELLS.length], BELLS[step % BELLS.length], at, 0.003, 0, 0.16, 0.05, effects)),
-    // Something falls in: air drawn into the dark, then a weight you feel more than hear.
+    // Called on every frame while something is on its way in: { u: how far, side: -1 to 1 }.
+    suck(pull) {
+      if (!on || ctx.state !== "running" || (!pull && !vortex)) return;
+      vortex ??= spiral();
+      const now = ctx.currentTime;
+      const u = pull?.u ?? 0;
+      // Loud while it moves, silent when the visitor stops scrolling.
+      const step = pull && u > vortex.u ? Math.min(1, (u - vortex.u) * 28) : 0;
+      vortex.u = u;
+      vortex.force += (step - vortex.force) * (step > vortex.force ? 0.3 : 0.045);
+      vortex.out.gain.setTargetAtTime(vortex.force * (0.25 + 0.75 * Math.sin(Math.min(1, u * 1.1) * Math.PI)) * 0.85, now, 0.05);
+      if (!pull) return;
+      // Tighter and tighter circles: everything climbs until it is gone.
+      const climb = Math.pow(9, u);
+      vortex.bands.forEach((band, i) => band.frequency.setTargetAtTime([210, 330, 640][i] * climb, now, 0.06));
+      vortex.dark.frequency.setTargetAtTime(170 * climb, now, 0.06);
+      vortex.tones.forEach((o, i) => o.frequency.setTargetAtTime([55, 82.6, 110.4][i] * Math.pow(2.2, u), now, 0.08));
+      vortex.wobble.frequency.setTargetAtTime(3 + 15 * u * u, now, 0.1);
+      vortex.pan.pan.setTargetAtTime(pull.side * 0.85, now, 0.06);
+    },
+    // It crosses the edge: the floor drops away, and what is left of it rings out through space.
     swallow: play((at, step = 0) => {
-      if (at < gulped + 0.14) return;
+      if (at < gulped + 0.16) return;
       gulped = at;
-      const depth = 1 - (step % 8) * 0.035;
-      rush(at, 1100 * depth, 65, 0.75, 0.5);
-      rush(at, 260 * depth, 45, 0.95, 0.6);
-      // Phone speakers have no bass, so part of the fall stays where they can play it.
-      rush(at, 2400 * depth, 240, 0.5, 0.28);
-      tone("triangle", 190 * depth, 62, at + 0.22, 0.04, 0.02, 0.5, 0.16, effects);
-      tone("sine", 78 * depth, 27, at + 0.24, 0.05, 0.04, 1.1, 0.5, effects);
+      const deep = gain(0.8);
+      deep.connect(effects);
+      const send = gain(0.9);
+      deep.connect(send).connect(hall);
+      tone("sine", 165, 25, at, 0.012, 0.06, 1.9, 0.5, deep);
+      tone("triangle", 330, 50, at, 0.008, 0.02, 0.7, 0.16, deep);
+      rush(at, 3200, 60, 1.5, 0.5);
+      // A chord from the music, stretched downwards as it falls, turning around the listener.
+      const root = [440, 523.25, 392, 587.33][step % 4];
+      [1, 1.5, 2, 3].forEach((part, i) => {
+        const pan = ctx.createStereoPanner();
+        const side = i % 2 ? 1 : -1;
+        pan.pan.setValueAtTime(side * 0.9, at);
+        pan.pan.linearRampToValueAtTime(-side * 0.9, at + 1.1);
+        pan.pan.linearRampToValueAtTime(0, at + 2);
+        pan.connect(deep);
+        const o = tone("sine", root * part, (root * part) / 7, at + i * 0.045, 0.05, 0.04, 2.1, 0.13 / (1 + i * 0.5), pan);
+        // Light near a black hole trembles before it goes.
+        const shake = ctx.createOscillator();
+        const amount = gain(26 + i * 14);
+        shake.frequency.setValueAtTime(5, at);
+        shake.frequency.exponentialRampToValueAtTime(17, at + 1.6);
+        shake.connect(amount).connect(o.detune);
+        shake.start(at);
+        shake.stop(at + 2.4);
+      });
+      // Dust that answers from far away.
+      for (let i = 0; i < 4; i++) {
+        const f = BELLS[(step * 3 + i * 2) % BELLS.length] * 2;
+        tone("sine", f, f * 0.985, at + 0.7 + i * 0.13, 0.02, 0, 1.5, 0.03, hall);
+      }
     }),
     pull: play(rise),
     // A quick gulp, then silence until the blast.

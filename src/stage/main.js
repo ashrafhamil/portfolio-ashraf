@@ -130,6 +130,7 @@ function react(event, value, pulled) {
       }
       swing = now;
     }
+    sound?.suck(scenes.pull());
     const gone = scenes.eaten();
     if (gone > eaten) {
       stage?.ping(0.7);

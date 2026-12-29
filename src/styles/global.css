@@ -332,9 +332,12 @@ html:not(.live) .hint,
     margin: 0;
   }
 
+  /* An empty place. The paper itself is drawn on the canvas by papers.js. */
   .chores svg {
-    width: clamp(2.75rem, min(5.4vw, 10svh), 6rem);
-    height: auto;
+    --unit: min(0.082vw, 0.148svh);
+    width: calc(var(--w) * var(--unit));
+    height: calc(var(--h) * var(--unit));
+    visibility: hidden;
   }
 
   .chores li {
@@ -342,9 +345,18 @@ html:not(.live) .hint,
     top: calc(var(--y) * 1%);
     left: calc(var(--x) * 1%);
     flex-direction: column;
-    gap: 0.35em;
-    white-space: nowrap;
+    gap: 0.6em;
+    width: max-content;
+    max-width: 9em;
+    text-align: center;
+    text-wrap: balance;
     translate: -50% -50%;
+  }
+
+  @media (max-height: 520px) {
+    .chores ul {
+      font-size: 0.8125rem;
+    }
   }
 
   @media (max-aspect-ratio: 1) {
@@ -354,11 +366,11 @@ html:not(.live) .hint,
     }
 
     .chores ul {
-      font-size: clamp(1.0625rem, 2.7vw, 2rem);
+      font-size: clamp(0.875rem, 2.4vw, 1.75rem);
     }
 
     .chores svg {
-      width: clamp(3rem, 9vw, 6rem);
+      --unit: min(0.19vw, 0.064svh);
     }
   }
 }
