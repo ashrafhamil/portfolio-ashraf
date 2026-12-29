@@ -13,7 +13,7 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - `src/components/Ask.astro`: sentence form that opens WhatsApp with the message filled in
 - `src/components/Work.astro`: one project block; `Finale.astro`: closing section with the form and links
 - `src/layouts/Base.astro`: meta tags, sky canvas, fixed controls, analytics
-- `src/stage/`: the black hole. `shaders.js` (GLSL), `stage.js` (WebGL2 renderer), `sound.js` (generated music and effects), `main.js` (wires them to the page)
+- `src/stage/`: the black hole. `shaders.js` (GLSL), `stage.js` (WebGL2 renderer), `sound.js` (generated music and effects), `scenes.js` (the pinned homepage trip), `main.js` (wires them to the page)
 - `src/styles/global.css`: all styles
 
 ## v1 and v2
@@ -30,6 +30,9 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - `watch()` in `stage.js` lowers sharpness when frames are late. Do not queue frames outside `wake()` and `frame()`.
 - Sound is off until the visitor presses Bunyi or holds the hole. Browsers block it before a tap.
 - Holding the hole charges it for 2.6 s (`stepGrip()` in `stage.js`): it swallows the page, then letting go makes it collapse, go black and explode. It explodes by itself after 4.2 s. A quick tap only sends a ripple. Everything during the effect is measured in `uUnit` (the resting radius), because `uRadius` shrinks to almost nothing. Words that are plain HTML are moved by `dragWords()` in `main.js`, with the same formula as `fall()` in the shader: change both together. Keep it to one flash per blast.
+- The homepage trip (`.trip`) is one pinned screen played by scrolling: into the hole, sideways projects, projects thrown out of the hole, then the world turning over. `src/data/trip.js` holds the times and the hole's path (`data-path`, in screens scrolled), `src/stage/scenes.js` moves the page to match. Change times only in `trip.js`. No two scenes should put the hole left, then right, again: yap found that repetitive.
+- Without WebGL or with motion stopped, the trip falls back to a plain vertical list that uses each project's `data-hole`. Its CSS is under `.js:not(.flat, .calm)`.
+- Secret: a duck drifts through the tunnel. Clicking it shows a link to v1.
 - If the shader or hero changes, remake `public/black-hole.webp` (hero without text, square, 140vmin) and `public/og-image.jpg` (1200x630).
 - The display font is Mona Sans (OFL) cut to one width and weight, renamed as its licence requires.
 

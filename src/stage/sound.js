@@ -293,6 +293,17 @@ export function createSound(ctx = new AudioContext()) {
       tone("sine", 95, 27, at, 0.008, 0.05, 1.7, 0.6 * strength, effects);
       rush(at, 700, 70, 0.9, 0.35 * strength);
     }),
+    // Crossing the edge: the floor drops, then the far side rings.
+    enter: play((at) => {
+      rush(at, 1800, 70, 2.2, 0.55);
+      rush(at + 0.25, 120, 900, 2.6, 0.2);
+      tone("sine", 150, 24, at, 0.03, 0.2, 2.6, 0.55, effects);
+      [110, 164.81, 220].forEach((f, i) => tone("sine", f * 1.5, f * 0.5, at + 0.1 * i, 0.3, 0.4, 2.4, 0.09, effects));
+    }),
+    leave: play((at) => {
+      rush(at, 110, 2600, 1.5, 0.4);
+      [440, 659.25, 880, 1174.66].forEach((f, i) => tone("sine", f, f, at + 0.7 + i * 0.09, 0.006, 0, 2.2, 0.08, effects));
+    }),
     pass: play((at) => rush(at, 160, 1500, 0.8, 0.22)),
     quack: play((at, falling = false) => {
       const nose = filter("bandpass", 1150, 3.5);

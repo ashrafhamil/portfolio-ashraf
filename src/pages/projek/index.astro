@@ -3,6 +3,26 @@ import Base from "../../layouts/Base.astro";
 import Work from "../../components/Work.astro";
 import Finale from "../../components/Finale.astro";
 import { projects } from "../../data/projects.js";
+
+// A different sky for every project.
+const wide = [
+  { x: 0.84, y: 0.3, r: 0.1 },
+  { x: 0.14, y: 0.5, r: 0.13, tilt: 1.1 },
+  { x: 0.5, y: 1.42, r: 0.62, tilt: 0.1, lens: 0.35 },
+  { x: 0.1, y: 0.85, r: 0.2, tilt: 0.4 },
+  { x: 1, y: 0.5, r: 0.3, tilt: 0.2, lens: 0.35, turn: 1.2 },
+  { x: 0.5, y: -0.3, r: 0.42, tilt: 0.12, lens: 0.35 },
+  { x: 0.9, y: 0.7, r: 0.12, tilt: 1.2 },
+];
+const tall = [
+  { x: 1, y: 0.22, r: 0.11 },
+  { x: 0, y: 0.92, r: 0.16, tilt: 1.1 },
+  { x: 0.5, y: 1.2, r: 0.6, tilt: 0.1, lens: 0.35 },
+  { x: 0, y: 0.2, r: 0.14, tilt: 0.4 },
+  { x: 1.1, y: 0.95, r: 0.24, turn: 1.2 },
+  { x: 0.5, y: -0.06, r: 0.4, tilt: 0.12, lens: 0.35 },
+  { x: 1, y: 0.9, r: 0.13, tilt: 1.2 },
+];
 ---
 
 <Base
@@ -15,7 +35,7 @@ import { projects } from "../../data/projects.js";
   </section>
   <section class="works" aria-labelledby="senarai">
     <h2 class="quiet" id="senarai">Senarai projek</h2>
-    {projects.map((p, i) => <Work p={p} flip={i % 2 === 1} hole={{ x: i % 2 ? 0.18 : 0.82, y: 0.3, r: 0.1 }} tall={{ x: i % 2 ? 0 : 1, y: 0.25, r: 0.11 }} />)}
+    {projects.map((p, i) => <Work p={p} flip={i % 2 === 1} hole={wide[i % 7]} tall={tall[i % 7]} />)}
   </section>
   <Finale />
 </Base>

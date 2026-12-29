@@ -1,5 +1,6 @@
 import { createStage } from "./stage.js";
 import { createSound } from "./sound.js";
+import { scenes } from "./scenes.js";
 
 const root = document.documentElement;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -49,6 +50,7 @@ function setStill(value) {
   still = value;
   root.classList.toggle("calm", still);
   stage?.setStill(still);
+  stage?.measure();
   paintMotion();
 }
 
@@ -72,6 +74,7 @@ async function boot() {
       stage = null;
       root.classList.remove("live");
       root.classList.add("flat");
+      scenes.measure();
     },
     onEvent: react,
   });
@@ -81,14 +84,28 @@ async function boot() {
   }
   root.classList.remove("live", "flat");
   root.classList.add(stage ? "live" : "flat");
+  if (stage) stage.measure();
+  else scenes.measure();
 }
 canvas.addEventListener("webglcontextrestored", boot);
 
+let inside = false;
+let sunk = false;
 function react(event, value, pulled) {
+  if (event === "measure") return scenes.measure();
+  if (event === "move") return scenes.move();
   if (event === "frame") {
     sound?.near(value.r);
+    if (value.inside > 0.5 !== inside) {
+      inside = !inside;
+      inside ? sound?.enter() : sound?.leave();
+    }
+    if (value.sink > 0.5 !== sunk) {
+      sunk = !sunk;
+      sound?.pass();
+    }
     dragWords(pulled);
-    root.classList.toggle("blast", pulled.area !== 0);
+    root.classList.toggle("blast", words.length > 0 || value.warp > 0.3);
   } else if (event === "collapse") {
     sound?.collapse(value);
   } else {
@@ -103,7 +120,7 @@ function gatherWords() {
   dropWords();
   const all = [...document.querySelectorAll("main :is(p, h2, h3, dl, form, .job)")];
   words = all
-    .filter((el) => !el.querySelector("[data-lens]") && !el.closest("[data-lens]") && !all.some((o) => o !== el && o.contains(el)))
+    .filter((el) => !scenes.owns(el) && !el.querySelector("[data-lens]") && !el.closest("[data-lens]") && !all.some((o) => o !== el && o.contains(el)))
     .map((el) => {
       const box = el.getBoundingClientRect();
       return { el, box, x: box.left + box.width / 2, y: box.top + box.height / 2, scroll: scrollY };
@@ -117,11 +134,10 @@ function dropWords() {
 }
 
 function dragWords({ x, y, unit, area, swirl }) {
-  if (!words.length) return;
-  if (area === 0 && !press) return dropWords();
-  for (const word of words) {
+  if (words.length && area === 0 && !press) dropWords();
+  for (const word of [...words, ...scenes.words()]) {
     const wx = word.x;
-    const wy = word.y + word.scroll - scrollY;
+    const wy = word.y + (word.pinned ? 0 : word.scroll - scrollY);
     const dx = wx - x;
     const dy = wy - y;
     const far = Math.max(1, Math.hypot(dx, dy));
@@ -195,6 +211,12 @@ document.addEventListener("click", (e) => {
     setSound(!(playing && sound?.running));
     if (playing) stage?.ping(0.6);
   }
+  const duck = e.target.closest("[data-secret]");
+  if (duck) {
+    sound?.quack(false);
+    stage?.ping(0.8);
+    duck.closest(".trip").classList.add("found");
+  }
   if (e.target.closest("[data-motion]")) {
     setStill(!still);
     store.set(still ? "henti" : "jalan", "gerakan");
@@ -221,6 +243,13 @@ document.addEventListener("astro:before-preparation", () => {
   sound?.pass();
   stage?.ping(0.5);
 });
+
+// Fetch the pictures of the trip once the visitor starts moving, so none arrives late.
+addEventListener("scroll", function warm() {
+  const more = () => stage?.warm() && setTimeout(more, 150);
+  more();
+  removeEventListener("scroll", warm);
+}, { passive: true });
 
 document.addEventListener("astro:after-swap", () => {
   root.classList.toggle("calm", still);

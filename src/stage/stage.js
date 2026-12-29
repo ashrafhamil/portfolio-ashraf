@@ -4,6 +4,7 @@ const LENS = 2.4;
 const ROLL = -0.24;
 const CHARGE_TIME = 2.6;
 const LIMIT = 4.2; // held this long, it blows by itself
+const REST = { tilt: 0.16, front: 1, glow: 1, duck: 0, sink: 0, turn: 0, warp: 0, inside: 0, lens: 1 };
 const LEVELS = [
   { dpr: 2, pixels: 900000, steps: 110 },
   { dpr: 1.5, pixels: 800000, steps: 96 },
@@ -60,7 +61,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   let dead = false;
   let built = "";
 
-  const hole = { x: 0.5, y: 0.45, r: 0.15, tilt: 0.16, front: 1, glow: 1, duck: 0 };
+  const hole = { x: 0.5, y: 0.45, r: 0.15, tilt: 0.16, front: 1, glow: 1, duck: 0, sink: 0, turn: 0, warp: 0, inside: 0, lens: 1 };
   let settled = false;
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   // Holding feeds the hole until it swallows the page. Letting go makes it collapse, then explode.
@@ -69,6 +70,8 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   const spring = { size: 1, sizeSpeed: 0, sink: 0, sinkSpeed: 0 };
   let spin = 20;
   let travel = 0;
+  let flown = 0;
+  let scrolled = window.scrollY;
   const pulled = { x: 0, y: 0, unit: 1, area: 0, swirl: 0 };
   const ripple = { age: 99, strength: 0, speed: 7 };
   const duck = { angle: 2.2, orbit: 9, fall: 0, wait: 0, x: 0, y: 0, size: 0 };
@@ -99,32 +102,45 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   }
 
   // Each [data-hole] element says where the hole sits while that element is centred.
+  // A pinned [data-path] element lists many places, "p" screens after it is pinned.
   function measure() {
+    onEvent("measure");
     const portrait = height > width;
     const y0 = window.scrollY;
-    stops = [...document.querySelectorAll("[data-hole]")]
-      .map((el) => {
-        const box = el.getBoundingClientRect();
-        const base = JSON.parse(el.dataset.hole);
-        const more = portrait && el.dataset.holeTall ? JSON.parse(el.dataset.holeTall) : {};
-        if (height < 520 && !portrait && el.dataset.holeShort) Object.assign(more, JSON.parse(el.dataset.holeShort));
-        const spot = {
-          at: Math.max(0, box.top + y0 + box.height / 2 - height / 2),
-          tilt: 0.16,
-          front: 1,
-          glow: 1,
-          duck: 0,
-          ...base,
-          ...more,
-        };
-        // Inside the hole, the rim frames the screen without touching the form.
-        if (spot.r === "frame") {
-          const least = Math.min(width, height);
-          spot.r = Math.max(0.45 * Math.max(width, height), Math.min(736, width - 40) * 0.56) / least;
+    const least = Math.min(width, height);
+    stops = [];
+    for (const el of document.querySelectorAll("[data-hole], [data-path]")) {
+      if (el.parentElement.closest("[data-path]") && !still) continue;
+      const box = el.getBoundingClientRect();
+      if (el.dataset.path && !still) {
+        const pin = el.firstElementChild.getBoundingClientRect();
+        const ring = el.querySelector("[data-ring]")?.getBoundingClientRect();
+        for (const { p, tall, ...key } of JSON.parse(el.dataset.path)) {
+          const spot = { ...REST, ...key, ...(portrait ? tall : {}), at: Math.max(0, box.top + y0 + p * pin.height) };
+          // The rim fits around a picture.
+          if (spot.r === "ring") {
+            spot.x = (ring.left + ring.width / 2) / width;
+            spot.y = (ring.top - pin.top + ring.height / 2) / height;
+            spot.r = (ring.width / 2 / least) * 1.12;
+          }
+          stops.push(spot);
         }
-        return spot;
-      })
-      .sort((a, b) => a.at - b.at);
+        continue;
+      }
+      if (!el.dataset.hole) continue;
+      const more = portrait && el.dataset.holeTall ? JSON.parse(el.dataset.holeTall) : {};
+      if (height < 520 && !portrait && el.dataset.holeShort) Object.assign(more, JSON.parse(el.dataset.holeShort));
+      const spot = {
+        ...REST,
+        at: Math.max(0, box.top + y0 + box.height / 2 - height / 2),
+        ...JSON.parse(el.dataset.hole),
+        ...more,
+      };
+      // Inside the hole, the rim frames the screen without touching the form.
+      if (spot.r === "frame") spot.r = Math.max(0.45 * Math.max(width, height), Math.min(736, width - 40) * 0.56) / least;
+      stops.push(spot);
+    }
+    stops.sort((a, b) => a.at - b.at);
     lensed = [...document.querySelectorAll("[data-lens]")];
     for (const el of textures.keys()) {
       if (!el.isConnected) {
@@ -151,7 +167,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     if (crossing) t = clamp((t - 0.5) / 0.45, 0, 1);
     t = smooth(t);
     const out = {};
-    for (const k of ["x", "y", "tilt", "front", "glow", "duck"]) out[k] = mix(a[k], b[k], t);
+    for (const k of ["x", "y", ...Object.keys(REST)]) out[k] = mix(a[k], b[k], t);
     out.r = Math.exp(mix(Math.log(a.r), Math.log(b.r), t));
     if (crossing) out.glow *= 1 - 0.6 * Math.sin(Math.PI * t);
     return out;
@@ -194,19 +210,25 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
       const box = el.getBoundingClientRect();
       const reach = height * 0.35;
       const gap = Math.max(-box.bottom, box.top - height, 0);
-      if (gap >= reach || box.width === 0) continue;
+      const { show = 1, turn = 0 } = el.scene || {};
+      if (gap >= reach || box.width === 0 || show === 0) continue;
+      if (box.right < -width * 0.15 || box.left > width * 1.15) continue;
       const entry = textureFor(el);
       if (!entry.texture) continue;
       const pad = entry.pad || 0;
+      // The box around a turned picture is bigger than the picture.
+      const w = turn ? el.offsetWidth : box.width;
+      const h = turn ? el.offsetHeight : box.height;
       entry.born = Math.min(1, entry.born + (still ? 1 : 0.05));
       list.push({
         entry,
-        alpha: entry.born * (1 - gap / reach),
-        x: (box.left - pad) * scale,
-        y: canvas.height - (box.bottom + pad) * scale,
-        w: (box.width + pad * 2) * scale,
-        h: (box.height + pad * 2) * scale,
-        far: Math.abs(box.top + box.height / 2 - height / 2),
+        alpha: entry.born * (1 - gap / reach) * show,
+        turn,
+        x: (box.left + box.width / 2 - w / 2 - pad) * scale,
+        y: canvas.height - (box.top + box.height / 2 + h / 2 + pad) * scale,
+        w: (w + pad * 2) * scale,
+        h: (h + pad * 2) * scale,
+        far: Math.hypot(box.left + box.width / 2 - width / 2, box.top + box.height / 2 - height / 2),
       });
     }
     return list.sort((a, b) => a.far - b.far).slice(0, LAYERS);
@@ -276,7 +298,12 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   function step(dt) {
     const to = goal();
     const ease = settled ? 1 - Math.exp(-dt * 6) : 1;
-    for (const k of ["x", "y", "r", "tilt", "front", "glow", "duck"]) hole[k] = mix(hole[k], to[k], ease);
+    // A whole turn looks the same, so never unwind one.
+    hole.turn -= Math.PI * 2 * Math.round((hole.turn - to.turn) / (Math.PI * 2));
+    for (const k of ["x", "y", "r", ...Object.keys(REST)]) hole[k] = mix(hole[k], to[k] ?? REST[k], ease);
+    if (hole.sink < 0.004) hole.sink = 0;
+    flown += dt * 0.5 + clamp((window.scrollY - scrolled) / height, -0.3, 0.3) * 2.4;
+    scrolled = window.scrollY;
     settled = true;
     if (still) duck.orbit = height > width ? 3.1 : 2.1;
     const drag = 1 - Math.exp(-dt * 3);
@@ -317,15 +344,16 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     const radius = unit * spring.size;
     const hx = (hole.x * width + pointer.sx * 14 * near) * scale;
     const hy = (height - hole.y * height - pointer.sy * 10 * near) * scale;
-    const lens = LENS * (1 + (1 - open) * 7 + fed * 2);
+    const lens = LENS * hole.lens * (1 + (1 - open) * 7 + fed * 2);
     const tilt = hole.tilt + pointer.sy * 0.05 * near;
     const q = LEVELS[level];
     const heat = Math.max(smooth(clamp(fed * 1.25 - 0.25, 0, 1)) * 0.85, blast * 0.9 * Math.exp(-Math.max(0, t0) * 1.1));
 
     // How much of the page has gone in, measured to the farthest corner.
     const reach = Math.hypot(Math.max(hx, canvas.width - hx), Math.max(hy, canvas.height - hy)) / unit;
-    const area = Math.sign(spring.sink) * Math.pow(spring.sink * reach * 1.05, 2);
-    const swirl = spring.sink * 3.4;
+    const sink = Math.min(1.1, spring.sink + hole.sink);
+    const area = Math.sign(sink) * Math.pow(sink * reach * 1.05, 2);
+    const swirl = sink * 3.4;
     Object.assign(pulled, { x: hx / scale, y: height - hy / scale, unit: unit / scale, area, swirl });
     const jolt = (Math.pow(fed, 3) * 4 * (grip.on ? 1 : 0) + blast * 20 * Math.exp(-Math.max(0, t0) * 3.6)) * scale;
 
@@ -337,7 +365,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     set1("uTime", spin);
     set1("uHeat", heat);
     set1("uTilt", tilt);
-    set1("uRoll", ROLL + pointer.sx * 0.03 * near);
+    set1("uRoll", ROLL + hole.turn + pointer.sx * 0.03 * near);
     set1("uGlow", hole.glow * mix(1.25, 1, open) * (1 + fed * 0.35 + blast * 0.8 * Math.exp(-Math.max(0, t0) * 1.6)));
     set1("uFront", hole.front);
     gl.uniform1i(at("uSteps"), q.steps);
@@ -367,23 +395,28 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
 
     const rects = new Float32Array(LAYERS * 4);
     const info = new Float32Array(LAYERS * 2);
+    const turns = new Float32Array(LAYERS * 2);
     for (let i = 0; i < LAYERS; i++) {
       const l = layers[i];
       bind(`uLayer${i}`, 4 + i, l ? l.entry.texture : blank);
       if (!l) continue;
+      turns.set([Math.cos(l.turn), -Math.sin(l.turn)], i * 2);
       rects.set([l.x, l.y, l.w, l.h], i * 4);
       info.set([l.alpha, Math.max(0, Math.log2(l.entry.w / l.w))], i * 2);
     }
     gl.uniform4fv(at("uRect"), rects);
     gl.uniform2fv(at("uInfo"), info);
+    gl.uniform2fv(at("uTurn"), turns);
 
     set1("uUnit", unit);
-    set1("uRoll", ROLL);
+    set1("uRoll", ROLL + hole.turn);
+    set2("uWorld", Math.cos(hole.turn), Math.sin(hole.turn));
+    set2("uTunnel", still ? 0 : hole.warp, flown);
     set1("uShade", 1 - Math.pow(1 - Math.pow(collapse, 4), 2));
     set2("uShake", Math.sin(clock * 71) * jolt, Math.sin(clock * 83 + 1.7) * jolt);
-    const inward = smooth(clamp(fed * 1.6, 0, 1)) * (1 - collapse * 0.5);
+    const inward = Math.max(smooth(clamp(fed * 1.6, 0, 1)) * (1 - collapse * 0.5), hole.sink > 0.02 ? hole.sink * 0.9 : 0);
     const outward = blast * 2.2 * Math.exp(-Math.max(0, t0) * 1.7);
-    const speedLines = grip.on || nova.lit ? inward : outward > 0.01 ? -outward : inward;
+    const speedLines = grip.on || nova.lit || hole.sink > 0.02 ? inward : outward > 0.01 ? -outward : inward;
     gl.uniform4f(at("uFall"), area, swirl, travel, still ? 0 : speedLines);
     gl.uniform4f(
       at("uNova"),
@@ -464,6 +497,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     if (still) settled = false;
     else watch(real);
     if (dead) return;
+    onEvent("move");
     step(dt);
     draw();
     onEvent("frame", hole, pulled);
@@ -566,6 +600,12 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     },
     overDuck: (x, y) => duck.size > 0 && Math.hypot(x - duck.x, y - duck.y) < Math.max(24, duck.size * 0.7),
     feedDuck,
+    // Uploads one picture that will be needed soon. Says whether there was one.
+    warm() {
+      const next = lensed.find((el) => el.dataset.lens === "image" && !textures.has(el));
+      if (next) textureFor(next);
+      return Boolean(next);
+    },
     setStill(value) {
       still = value;
       Object.assign(pointer, { x: 0, y: 0 });

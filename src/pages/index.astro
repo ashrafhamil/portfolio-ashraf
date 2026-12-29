@@ -4,6 +4,8 @@ import Base from "../layouts/Base.astro";
 import Work from "../components/Work.astro";
 import Finale from "../components/Finale.astro";
 import ashraf from "../assets/ashraf.jpg";
+import duck from "../assets/duck.png";
+import { path, times } from "../data/trip.js";
 import { site } from "../data/site.js";
 import { services } from "../data/services.js";
 import { projects } from "../data/projects.js";
@@ -47,16 +49,32 @@ const schema = {
     <p class="hint">Tekan dan tahan black hole</p>
   </section>
 
-  <section class="say" data-hole='{"x":0.5,"y":1.46,"r":0.62,"tilt":0.1}' data-hole-tall='{"y":1.15,"r":0.6}'>
-    <p data-reveal>Website buat orang berhenti dan tengok. Sistem pula uruskan kerja selepas itu.</p>
+  <section class="trip" data-path={JSON.stringify(path)} style={`--screens: ${times.end + 1}`}>
+    <div class="pin">
+      <div class="say" data-hole='{"x":0.5,"y":1.46,"r":0.62,"tilt":0.1}' data-hole-tall='{"y":1.15,"r":0.6}'>
+        <p class="line">Website buat orang berhenti dan tengok.</p>
+        <p class="line">Sistem pula uruskan kerja selepas itu.</p>
+      </div>
+
+      <button class="secret" type="button" data-secret aria-label="Itik" tabindex="-1">
+        <Image src={duck} alt="" width={160} />
+      </button>
+      <p class="secret-note" role="status">
+        <span>Anda jumpa itik saya. Dia dari website saya tahun 2020. <a href="/v1/" data-astro-reload>Tengok dunia lama dia</a></span>
+      </p>
+
+      <div class="works" aria-labelledby="projek" role="region">
+        <h2 class="quiet" id="projek">Projek</h2>
+        <div class="track">
+          {projects.slice(0, 3).map((p, i) => <Work p={p} as="slide" flip={i % 2 === 1} hole={i % 2 ? left : right} tall={{ x: i % 2 ? 0 : 1, y: 0.25, r: 0.11 }} />)}
+        </div>
+        {projects.slice(3, 5).map((p, i) => <Work p={p} as="orb" flip={i % 2 === 0} hole={i % 2 ? right : left} tall={{ x: i % 2 ? 1 : 0, y: 0.25, r: 0.11 }} />)}
+        {projects.slice(5).map((p, i) => <Work p={p} as="stand" flip={i % 2 === 0} hole={i % 2 ? right : left} tall={{ x: i % 2 ? 1 : 0, y: 0.25, r: 0.11 }} />)}
+      </div>
+    </div>
   </section>
 
-  <section class="works" aria-labelledby="projek">
-    <h2 class="quiet" id="projek">Projek</h2>
-    {projects.map((p, i) => <Work p={p} flip={i % 2 === 1} hole={i % 2 ? left : right} tall={{ x: i % 2 ? 0 : 1, y: 0.25, r: 0.11 }} />)}
-  </section>
-
-  <section class="offers" id="servis" data-hole='{"x":1,"y":0.5,"r":0.2,"tilt":0.3}' data-hole-tall='{"x":1.12,"y":0.96,"r":0.13}'>
+  <section class="offers" id="servis" data-hole='{"x":1,"y":0.5,"r":0.17,"tilt":1.15,"turn":-3.1416}' data-hole-tall='{"x":1.12,"y":0.96,"r":0.13}'>
     <h2 class="quiet">Servis</h2>
     <ul>
       {
@@ -72,14 +90,16 @@ const schema = {
     </ul>
   </section>
 
-  <section class="person" data-hole='{"x":0.92,"y":0.8,"r":0.13,"tilt":0.2}' data-hole-short='{"x":1.08,"y":1,"r":0.16}' data-hole-tall='{"x":1.1,"y":1.12,"r":0.1}'>
-    <span class="face" data-lens="image"><Image src={ashraf} alt="Ilustrasi Ashraf Hamil" width={640} height={640} /></span>
+  <section class="person" data-path='[{"p":-0.1,"r":"ring","tilt":0.1,"glow":0.75,"turn":-4.9},{"p":0.7,"r":"ring","tilt":0.1,"glow":0.75,"turn":-4.9}]' data-hole='{"x":0.92,"y":0.8,"r":0.13,"tilt":0.2}' data-hole-short='{"x":1.08,"y":1,"r":0.16}' data-hole-tall='{"x":1.1,"y":1.12,"r":0.1}'>
+    <div class="person-in">
+    <span class="face" data-ring><Image src={ashraf} alt="Ilustrasi Ashraf Hamil" width={640} height={640} /></span>
     <div>
       <h2>Saya Ashraf. Anda berurusan terus dengan saya.</h2>
       <p>
         Saya freelance developer di Perak, buat website dan sistem. Saya yang dengar apa bisnes anda perlukan, saya yang bina, dan saya juga yang jawab WhatsApp. Cerita
         dulu apa yang anda nak, kemudian saya bagi sebut harga ikut kerja yang diperlukan.
       </p>
+    </div>
     </div>
   </section>
 

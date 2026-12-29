@@ -154,6 +154,7 @@ uniform sampler2D uDisk, uBloomNear, uBloomFar, uDuck;
 uniform sampler2D uLayer0, uLayer1, uLayer2, uLayer3, uLayer4;
 uniform vec4 uRect[${LAYERS}];
 uniform vec2 uInfo[${LAYERS}]; // opacity, mip level
+uniform vec2 uTurn[${LAYERS}]; // cos, sin
 uniform vec4 uDuckAt; // centre, size, in front
 uniform vec4 uDuckPull; // direction to the hole, stretch, opacity
 uniform vec3 uRipple; // radius, width, strength
@@ -163,6 +164,8 @@ uniform vec2 uShake;
 uniform vec4 uFall; // swallowed area, swirl, speed line travel, speed line strength (negative flies out)
 uniform vec4 uNova; // flash, dimmed sky, jets, heat
 uniform vec2 uCloud; // radius, strength
+uniform vec2 uWorld; // cos, sin of the turned sky
+uniform vec2 uTunnel; // strength, distance travelled
 out vec4 outColor;
 
 float hash(vec2 p) {
@@ -188,8 +191,9 @@ vec2 bend(vec2 q, float power) {
   return q * (1.0 - power * exp(-r2 / 26.0) / r2);
 }
 
-vec4 layer(sampler2D image, vec4 rect, vec2 info, vec2 at) {
-  vec2 uv = (at - rect.xy) / rect.zw;
+vec4 layer(sampler2D image, vec4 rect, vec2 info, vec2 turn, vec2 at) {
+  vec2 d = at - rect.xy - rect.zw * 0.5;
+  vec2 uv = mat2(turn.x, turn.y, -turn.y, turn.x) * d / rect.zw + 0.5;
   vec2 edge = smoothstep(vec2(0.0), 1.5 / rect.zw, uv) * smoothstep(vec2(0.0), 1.5 / rect.zw, 1.0 - uv);
   float inside = edge.x * edge.y;
   if (inside <= 0.0) return vec4(0.0);
@@ -198,7 +202,7 @@ vec4 layer(sampler2D image, vec4 rect, vec2 info, vec2 at) {
 
 vec4 behind(vec2 at) {
   vec4 c = vec4(0.0), s;
-  #define DRAW(n, image) if (uInfo[n].x > 0.0) { s = layer(image, uRect[n], uInfo[n], at); c = s + c * (1.0 - s.a); }
+  #define DRAW(n, image) if (uInfo[n].x > 0.0) { s = layer(image, uRect[n], uInfo[n], uTurn[n], at); c = s + c * (1.0 - s.a); }
   DRAW(0, uLayer0) DRAW(1, uLayer1) DRAW(2, uLayer2) DRAW(3, uLayer3) DRAW(4, uLayer4)
   return c;
 }
@@ -282,6 +286,24 @@ vec3 cloud(vec2 q) {
   return tint * (shell * (0.1 + thread * 1.1) + inside * thread * 0.4);
 }
 
+// The way through: walls of light rushing past a dark middle.
+vec3 tunnel(vec2 p) {
+  float r = max(length(p), 0.001);
+  vec2 dir = p / r;
+  float z = -0.55 / (r + 0.08) + uTunnel.y;
+  float twist = 0.35 / (r + 0.25) + uTunnel.y * 0.12;
+  dir = mat2(cos(twist), sin(twist), -sin(twist), cos(twist)) * dir;
+  float broad = noise(dir * 1.6 + vec2(z * 0.5, 7.0));
+  float fine = noise(dir * 9.0 + vec2(z * 1.7, z * 0.6)) * 0.6 + noise(dir * 21.0 + vec2(z * 2.3, 3.0)) * 0.4;
+  float thread = smoothstep(0.52, 0.9, fine) + 0.18 * fine;
+  float ring = pow(0.5 + 0.5 * sin(z * 5.0 + broad * 5.0), 12.0);
+  vec3 tint = mix(vec3(0.38, 0.16, 1.0), vec3(1.0, 0.24, 0.34), smoothstep(0.3, 0.55, broad));
+  tint = mix(tint, vec3(1.0, 0.7, 0.32), smoothstep(0.52, 0.75, broad));
+  float wall = smoothstep(0.16, 0.95, r);
+  vec3 far = vec3(1.0, 0.86, 0.66) * exp(-r * r * 900.0) * 0.9;
+  return tint * (thread * 1.5 + ring * 0.45) * wall * wall + far;
+}
+
 void main() {
   vec2 at = gl_FragCoord.xy + uShake;
   vec2 q = (at - uHole) / uRadius;
@@ -298,7 +320,7 @@ void main() {
 
   vec2 g = uHole + bend(f, uLens) * uRadius + warp;
   vec3 color = vec3(0.012, 0.006, 0.026);
-  vec2 sky = g / uScale;
+  vec2 sky = (uHole + mat2(uWorld.x, uWorld.y, -uWorld.y, uWorld.x) * (g - uHole)) / uScale;
   color += stars(sky, 34.0, 0.13) + stars(sky + 517.0, 90.0, 0.16) * 1.5;
 
   float split = 0.035 * uLens * exp(-r * 0.55) + min(abs(wave) * 0.05, 0.2);
@@ -338,6 +360,11 @@ void main() {
   light = 1.0 - exp(-light * 1.15);
   color *= smoothstep(1.0, 1.14, r) * (1.0 - uNova.y);
   color = color * (1.0 - disk.a) * (1.0 - light * 0.6) + light;
+
+  if (uTunnel.x > 0.0) {
+    vec3 way = tunnel((at - uSize * 0.5) / min(uSize.x, uSize.y) * 1.15);
+    color += (1.0 - exp(-way * 1.4)) * uTunnel.x * (1.0 - smoothstep(0.8, 1.02, r));
+  }
 
   if (uDuckPull.w > 0.0 && uDuckAt.w > 0.5) {
     vec4 d = duck(at);
