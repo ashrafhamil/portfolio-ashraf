@@ -11,23 +11,36 @@ export function getStaticPaths() {
 
 const { s } = Astro.props;
 const examples = projects.filter((p) => p.services.includes(s.slug));
-const schema = {
-  "@context": "https://schema.org",
+const link = (path) => new URL(path, Astro.site).href;
+const service = {
   "@type": "Service",
   name: s.name,
   description: s.description,
-  url: new URL(`/${s.slug}/`, Astro.site).href,
+  url: link(`/${s.slug}/`),
   areaServed: { "@type": "State", name: "Perak" },
   provider: {
     "@type": "LocalBusiness",
-    "@id": new URL("/#bisnes", Astro.site).href,
+    "@id": link("/#bisnes"),
     name: "Ashraf Hamil",
-    url: new URL("/", Astro.site).href,
+    url: link("/"),
   },
+};
+const schema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    service,
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Ashraf Hamil", item: link("/") },
+        { "@type": "ListItem", position: 2, name: s.name },
+      ],
+    },
+  ],
 };
 ---
 
-<Base title={s.title} description={s.description} schema={schema}>
+<Base title={s.title} description={s.description} image={`/og/${s.slug}.jpg`} imageAlt={`${s.heading}, oleh Ashraf Hamil`} schema={schema}>
   <section class="open" data-hole='{"x":0.88,"y":0.3,"r":0.17,"tilt":0.24}' data-hole-tall='{"x":0.84,"y":0.19,"r":0.16}'>
     <h1>{s.heading}</h1>
     <p>{s.intro}</p>

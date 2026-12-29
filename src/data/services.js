@@ -4,9 +4,9 @@ export const services = [
     slug: "sistem-bisnes",
     name: "Sistem bisnes",
     option: "sistem bisnes",
-    title: "Buat Sistem Custom untuk Bisnes di Ipoh, Perak | Ashraf Hamil",
+    title: "Buat Sistem Bisnes di Ipoh, Perak | Ashraf Hamil",
     description:
-      "Sistem yang dibina ikut cara kerja bisnes anda di Ipoh dan Perak: rekod pelanggan, jualan, kewangan dan panel admin di satu tempat.",
+      "Freelance developer di Perak bina sistem custom ikut cara kerja anda: rekod pelanggan, jualan, kewangan dan panel admin. Tanya melalui WhatsApp.",
     heading: "Sistem custom untuk bisnes di Ipoh dan Perak",
     short: "Rekod, pelanggan dan duit masuk di satu tempat. Dibina ikut cara anda bekerja.",
     intro:
@@ -24,9 +24,9 @@ export const services = [
     slug: "sistem-booking",
     name: "Sistem booking",
     option: "sistem booking",
-    title: "Sistem Booking Online untuk Bisnes di Perak | Ashraf Hamil",
+    title: "Buat Sistem Booking di Ipoh, Perak | Ashraf Hamil",
     description:
-      "Sistem tempahan online untuk homestay, gelanggang, kelas dan servis di Ipoh dan Perak. Pelanggan pilih tarikh dan slot sendiri.",
+      "Sistem tempahan online untuk homestay, gelanggang, kelas dan servis di Ipoh dan Perak. Pelanggan pilih tarikh atau slot sendiri, anda urus di satu tempat.",
     heading: "Sistem booking online untuk bisnes di Perak",
     short: "Pelanggan pilih tarikh atau slot sendiri. Kurang mesej yang perlu anda balas satu-satu.",
     intro:
@@ -44,9 +44,9 @@ export const services = [
     slug: "kedai-online",
     name: "Kedai online",
     option: "kedai online",
-    title: "Buat Kedai Online dengan Order WhatsApp di Ipoh | Ashraf Hamil",
+    title: "Buat Kedai Online di Ipoh, Perak | Ashraf Hamil",
     description:
-      "Kedai online untuk peniaga di Ipoh dan Perak. Pelanggan pilih produk, masukkan dalam troli dan hantar order ke WhatsApp.",
+      "Kedai online untuk peniaga di Ipoh dan Perak. Order terus ke WhatsApp, dan bayaran online serta kurier boleh disambung bila perlu.",
     heading: "Kedai online untuk peniaga Ipoh dan Perak",
     short: "Produk, harga dan troli di satu tempat. Order masuk ke WhatsApp anda.",
     intro:
@@ -65,9 +65,9 @@ export const services = [
     slug: "website-bisnes",
     name: "Website bisnes",
     option: "website bisnes",
-    title: "Buat Website Bisnes di Ipoh, Perak | Ashraf Hamil",
+    title: "Buat Website di Ipoh, Perak | Ashraf Hamil",
     description:
-      "Website untuk syarikat, kedai dan servis di Ipoh dan Perak. Pelanggan jumpa maklumat anda dan terus hubungi melalui WhatsApp.",
+      "Freelance web developer untuk syarikat, kedai dan servis di Ipoh dan Perak. Pelanggan jumpa maklumat bisnes anda dan terus hubungi melalui WhatsApp.",
     heading: "Website bisnes untuk Ipoh dan Perak",
     short: "Pelanggan nampak apa anda jual, di mana anda berada dan cara nak hubungi.",
     intro:

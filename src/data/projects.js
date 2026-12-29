@@ -18,7 +18,7 @@ export const projects = [
     place: "Malaysia",
     image: kembara,
     alt: "Panel pejabat Kembara Umrah yang menunjukkan status setiap beg, dengan data contoh",
-    title: "Sistem pendaftaran haji dan bagasi: Kembara Umrah",
+    title: "Sistem pendaftaran haji: Kembara Umrah",
     summary:
       "Satu sistem untuk pendaftaran, manifest, bayaran dan bagasi jemaah haji.",
     about:
@@ -62,7 +62,7 @@ export const projects = [
   {
     slug: "kedaikita",
     description:
-      "Sistem kedai online untuk peniaga kecil: bayaran online, stok, kadar pos ikut berat dan order terus ke EasyParcel.",
+      "Sistem kedai online untuk peniaga kecil, dipakai oleh Masuk Jarum: bayaran online, stok, kadar pos ikut berat dan order terus ke EasyParcel.",
     name: "Kedaikita",
     kind: "Sistem kedai online dengan bayaran dan kurier",
     services: ["kedai-online", "sistem-bisnes"],
@@ -70,7 +70,7 @@ export const projects = [
     link: "https://masukjarum.com/",
     image: kedaikita,
     alt: "Kedai online Masuk Jarum yang dibina atas Kedaikita, dengan kit sulaman tangan dan harganya",
-    title: "Sistem kedai online dengan bayaran dan kurier: Kedaikita",
+    title: "Sistem kedai online: Kedaikita",
     summary:
       "Satu sistem, banyak kedai. Setiap peniaga ada kedai, stok dan panel admin sendiri.",
     about:
@@ -118,7 +118,7 @@ export const projects = [
     link: "https://norismiza.vercel.app/",
     image: norismiza,
     alt: "Halaman utama kedai online Norismiza dengan sambal nanas dan sambal epal hijau",
-    title: "Kedai online dengan order WhatsApp di Ipoh: Norismiza",
+    title: "Kedai online sambal Ipoh: Norismiza",
     summary: "Kedai online untuk sambal buah buatan Ipoh. Order terus masuk WhatsApp.",
     about:
       "Norismiza menjual sambal nanas dan sambal hitam epal hijau dalam paket dan botol. Pelanggan pilih sambal, masukkan dalam troli dan hantar order melalui WhatsApp.",

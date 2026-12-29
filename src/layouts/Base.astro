@@ -8,6 +8,7 @@ import { site, waLink } from "../data/site.js";
 
 const {
   title,
+  ogTitle = title.replace(" | Ashraf Hamil", ""),
   description,
   noindex = false,
   schema,
@@ -27,8 +28,9 @@ const ogImage = new URL(image ?? "/og-image.jpg", Astro.site).href;
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
+    {!noindex && <meta name="robots" content="max-image-preview:large" />}
     <meta property="og:type" content="website" />
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={ogTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={url} />
     <meta property="og:image" content={ogImage} />
@@ -39,9 +41,10 @@ const ogImage = new URL(image ?? "/og-image.jpg", Astro.site).href;
     <meta property="og:site_name" content={site.name} />
     <meta property="og:locale" content="ms_MY" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
+    <meta name="twitter:title" content={ogTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
     <meta name="theme-color" content="#030207" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

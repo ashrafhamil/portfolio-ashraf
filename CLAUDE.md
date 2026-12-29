@@ -34,7 +34,7 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - The homepage trip (`.trip`) is one pinned screen played by scrolling: into the hole, projects that orbit the hole (behind it, each one is bent into a ring and the next comes out of that ring; on the way each picture rounds off into a lit drop but stays readable, `drop()` in `shaders.js`; yap rejected spinning planets with rings; each project takes a different way out, set by `sides` in `trip.js`), projects thrown out of the hole, then the world turning over. `src/data/trip.js` holds the times and the hole's path (`data-path`, in screens scrolled), `src/stage/scenes.js` moves the page to match. Change times only in `trip.js`. No two scenes should put the hole left, then right, again: yap found that repetitive.
 - Without WebGL or with motion stopped, the trip falls back to a plain vertical list that uses each project's `data-hole`. Its CSS is under `.js:not(.flat, .calm)`.
 - Secret: a duck drifts through the tunnel. Clicking it shows a link to v1.
-- If the shader or hero changes, remake `public/black-hole.webp` (hero without text, square, 140vmin) and `public/og-image.jpg` (1200x630).
+- If the shader or hero changes, remake `public/black-hole.webp` (hero without text, square, 140vmin) and run `scripts/og.mjs`.
 - The display font is Mona Sans (OFL) cut to one width and weight, renamed as its licence requires.
 
 ## Content rules
@@ -46,6 +46,7 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 
 ## SEO
 - Every page needs a unique title and description, one h1, and alt text on images.
+- Share pictures: `public/og-image.jpg` for the homepage, `public/og/<slug>.jpg` for every other page, made by `scripts/og.mjs`. Run it after changing a service, project name or project picture. The og title is the title without the name, or `ogTitle`.
 - URLs end with a slash. The sitemap is generated at build time and leaves out v1.
 - v1 stays `noindex`, so do not block `/v1/` in robots.txt (Google must be able to read the tag).
-- Branches: `v2` is the version yap approved on 2026-12-29 (58c431f) and stays as it is. Later changes go on `v3`.
+- Branches: `v2` is the version yap approved on 2026-12-29 (58c431f) and stays as it is. `v3` was merged into `master` and went live the same day. Vercel deploys `master` to ashrafhamil.com.

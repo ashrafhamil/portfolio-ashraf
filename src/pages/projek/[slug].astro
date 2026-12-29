@@ -1,5 +1,5 @@
 ---
-import { Image, getImage } from "astro:assets";
+import { Image } from "astro:assets";
 import Base from "../../layouts/Base.astro";
 import Finale from "../../components/Finale.astro";
 import { projects } from "../../data/projects.js";
@@ -11,7 +11,6 @@ export function getStaticPaths() {
 
 const { p } = Astro.props;
 const service = services.find((s) => s.slug === p.services[0]);
-const card = await getImage({ src: p.image, width: 1200, height: 630, fit: "cover", position: "top", format: "jpg" });
 const link = (path) => new URL(path, Astro.site).href;
 const schema = {
   "@context": "https://schema.org",
@@ -24,7 +23,7 @@ const schema = {
 };
 ---
 
-<Base title={`${p.title} | Ashraf Hamil`} description={p.description} image={card.src} imageAlt={p.alt} schema={schema}>
+<Base title={`${p.title} | Ashraf Hamil`} description={p.description} image={`/og/${p.slug}.jpg`} imageAlt={p.alt} schema={schema}>
   <section class="open case" data-hole='{"x":0.62,"y":0.2,"r":0.11,"tilt":0.16}' data-hole-tall='{"x":0.8,"y":0.2,"r":0.12}'>
     <div>
       <h1>{p.name} <span class="kind">{p.kind}</span></h1>

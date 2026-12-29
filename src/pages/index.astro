@@ -12,8 +12,7 @@ import { projects } from "../data/projects.js";
 
 const right = { x: 0.82, y: 0.3, r: 0.1, tilt: 0.16 };
 const left = { x: 0.18, y: 0.3, r: 0.1, tilt: 0.16 };
-const schema = {
-  "@context": "https://schema.org",
+const business = {
   "@type": "LocalBusiness",
   "@id": new URL("/#bisnes", Astro.site).href,
   name: "Ashraf Hamil",
@@ -33,12 +32,28 @@ const schema = {
     itemOffered: { "@type": "Service", name: s.name, url: new URL(`/${s.slug}/`, Astro.site).href },
   })),
 };
+const schema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": new URL("/#website", Astro.site).href,
+      name: site.name,
+      alternateName: "ashrafhamil.com",
+      url: new URL("/", Astro.site).href,
+      inLanguage: "ms",
+      publisher: { "@id": business["@id"] },
+    },
+    business,
+  ],
+};
 ---
 
 <Base
   home
-  title="Buat Sistem & Website Bisnes di Ipoh, Perak | Ashraf Hamil"
-  description="Ashraf Hamil buat sistem untuk bisnes di Ipoh dan seluruh Perak: sistem custom, sistem booking dan kedai online. Website bisnes pun ada."
+  title="Buat Sistem & Website di Ipoh, Perak | Ashraf Hamil"
+  ogTitle="Ashraf Hamil: buat sistem untuk bisnes di Ipoh dan Perak"
+  description="Freelance developer di Perak. Saya buat sistem bisnes, sistem booking, kedai online dan website untuk bisnes di Ipoh dan seluruh Perak. Tanya di WhatsApp."
   schema={schema}
 >
   <section class="hero" data-hole='{"x":0.5,"y":0.47,"r":0.165,"tilt":0.13,"duck":1}' data-hole-short='{"y":0.42}' data-hole-tall='{"y":0.45,"r":0.2}'>
