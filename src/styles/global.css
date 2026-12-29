@@ -149,9 +149,9 @@ html:not(.js) .sky {
   }
 }
 
-/* Fixed controls */
+/* Stays at the top of the page and scrolls away with it */
 .ui {
-  position: fixed;
+  position: absolute;
   z-index: 3;
   inset: 0 0 auto;
   display: flex;
@@ -159,21 +159,6 @@ html:not(.js) .sky {
   justify-content: space-between;
   padding: calc(0.9rem + env(safe-area-inset-top)) var(--edge) 0.9rem;
   pointer-events: none;
-}
-
-.ui::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 -1.5rem;
-  background: linear-gradient(rgb(3 2 7 / 0.86) 40%, transparent);
-  transition: opacity 0.6s;
-}
-
-/* The bar must not cut across the hold effect */
-.blast .ui::before {
-  opacity: 0;
-  transition-duration: 0.1s;
 }
 
 .ui a,
@@ -333,7 +318,7 @@ html:not(.live) .hint,
   .chores h2 {
     position: absolute;
     right: var(--edge);
-    bottom: 7svh;
+    bottom: 5.5svh;
     left: var(--edge);
     max-width: none;
     text-align: center;
@@ -347,14 +332,18 @@ html:not(.live) .hint,
     margin: 0;
   }
 
+  .chores svg {
+    width: clamp(2.75rem, min(5.4vw, 10svh), 6rem);
+    height: auto;
+  }
+
   .chores li {
     position: absolute;
     top: calc(var(--y) * 1%);
     left: calc(var(--x) * 1%);
-    width: max-content;
-    max-width: 11.5em;
-    text-align: center;
-    text-wrap: balance;
+    flex-direction: column;
+    gap: 0.35em;
+    white-space: nowrap;
     translate: -50% -50%;
   }
 
@@ -362,13 +351,27 @@ html:not(.live) .hint,
     .chores li {
       top: calc(var(--ty) * 1%);
       left: calc(var(--tx) * 1%);
-      max-width: min(9em, 42vw);
     }
 
     .chores ul {
       font-size: clamp(1.0625rem, 2.7vw, 2rem);
     }
+
+    .chores svg {
+      width: clamp(3rem, 9vw, 6rem);
+    }
   }
+}
+
+.chores li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.chores svg {
+  width: 2.4em;
+  height: 2.4em;
 }
 
 .chores :is(.word, i) {

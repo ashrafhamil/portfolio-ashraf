@@ -75,7 +75,7 @@ const schema = {
     <div class="chores-in">
       <h2>Masih buat semua ini secara manual?</h2>
       <ul data-chores>
-        {chores.map((c) => <li style={`--x: ${c.wide[0]}; --y: ${c.wide[1]}; --tx: ${c.tall[0]}; --ty: ${c.tall[1]}`}><span>{c.text}</span></li>)}
+        {chores.map((c) => <li style={`--x: ${c.wide[0]}; --y: ${c.wide[1]}; --tx: ${c.tall[0]}; --ty: ${c.tall[1]}`}><Fragment set:html={c.icon} /><span>{c.text}</span></li>)}
       </ul>
     </div>
   </section>
@@ -134,8 +134,7 @@ const schema = {
     <div>
       <h2>Saya Ashraf. Anda berurusan terus dengan saya.</h2>
       <p>
-        Saya freelance developer di Perak. Saya bina sistem dan automasikan kerja manual untuk bisnes. Saya yang dengar apa bisnes anda perlukan, saya yang bina, dan saya juga yang jawab WhatsApp. Cerita
-        dulu apa yang anda nak, kemudian saya bagi sebut harga ikut kerja yang diperlukan.
+        Saya freelance developer di Perak. Saya bina sistem dan automasikan kerja manual untuk bisnes. Saya yang dengar apa bisnes anda perlukan, saya yang bina, dan saya juga yang jawab WhatsApp. Cerita dulu apa masalah anda, saya selesaikan.
       </p>
     </div>
     </div>

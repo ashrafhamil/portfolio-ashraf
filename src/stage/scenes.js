@@ -1,7 +1,7 @@
 // The pinned part of the homepage. Scrolling plays it like a film: the page stays put and
 // `t` counts the screens scrolled since it was pinned. The hole follows the same clock
 // through data-path. Times here and in src/data/trip.js must agree.
-import { pace } from "../data/chores.js";
+import { pace } from "../data/pace.js";
 import { sides, times } from "../data/trip.js";
 
 const root = document.documentElement;
@@ -104,7 +104,7 @@ function moveBelt() {
 }
 
 // Manual work that the hole swallows, one job at a time. Each one leaves letter by letter:
-// the end closest to the hole goes first and the rest follows it down like a thread.
+// the picture goes first and the word follows it down like a thread.
 let chores = null;
 
 function measureChores() {
@@ -121,7 +121,11 @@ function measureChores() {
   chores = { list, pin, section: pin.parentElement, say: list.previousElementSibling, eaten };
   chores.jobs = [...list.children].map((li) => {
     if (!li.querySelector("[aria-hidden]")) split(li);
-    const letters = [...li.querySelectorAll("i")];
+    // The picture goes first, then the end of the word that is closest to the hole.
+    const word = [...li.querySelectorAll("i")];
+    const first = li.getBoundingClientRect();
+    if (first.left + first.width / 2 < hole.x * innerWidth) word.reverse();
+    const letters = [li.querySelector("svg"), ...word];
     for (const el of letters) el.style.transform = el.style.color = el.style.opacity = "";
     return {
       li,
@@ -136,7 +140,7 @@ function measureChores() {
 
 // The whole sentence stays in the page for screen readers. The letters are a copy.
 function split(li) {
-  const text = li.firstElementChild;
+  const text = li.querySelector("span");
   const copy = document.createElement("span");
   copy.ariaHidden = "true";
   for (const part of text.textContent.split(" ")) {
@@ -169,10 +173,10 @@ function moveChores() {
     if (u === job.at) return;
     job.at = u;
     const { letters } = job;
-    const flip = letters[0].x < hx;
-    const lead = flip ? letters.at(-1) : letters[0];
+    const lead = letters[0];
+    const flip = lead.x < hx;
     letters.forEach((letter, j) => {
-      const wait = (flip ? letters.length - 1 - j : j) / letters.length;
+      const wait = j && Math.min(1, 0.14 + j * 0.05);
       const p = clamp(u * 1.55 - wait * 0.55);
       const style = letter.el.style;
       if (p === 0) return (style.transform = style.color = style.opacity = "");

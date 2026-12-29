@@ -242,6 +242,7 @@ export function createSound(ctx = new AudioContext()) {
   }
 
   let on = false;
+  let gulped = -1;
   const play = (fn) => (...values) => {
     if (on && ctx.state === "running") fn(ctx.currentTime + 0.01, ...values);
   };
@@ -279,6 +280,18 @@ export function createSound(ctx = new AudioContext()) {
       muffle.frequency.setTargetAtTime(open, ctx.currentTime, 0.4);
     },
     tick: play((at, step = 0) => tone("sine", BELLS[step % BELLS.length], BELLS[step % BELLS.length], at, 0.003, 0, 0.16, 0.05, effects)),
+    // Something falls in: air drawn into the dark, then a weight you feel more than hear.
+    swallow: play((at, step = 0) => {
+      if (at < gulped + 0.14) return;
+      gulped = at;
+      const depth = 1 - (step % 8) * 0.035;
+      rush(at, 1100 * depth, 65, 0.75, 0.5);
+      rush(at, 260 * depth, 45, 0.95, 0.6);
+      // Phone speakers have no bass, so part of the fall stays where they can play it.
+      rush(at, 2400 * depth, 240, 0.5, 0.28);
+      tone("triangle", 190 * depth, 62, at + 0.22, 0.04, 0.02, 0.5, 0.16, effects);
+      tone("sine", 78 * depth, 27, at + 0.24, 0.05, 0.04, 1.1, 0.5, effects);
+    }),
     pull: play(rise),
     // A quick gulp, then silence until the blast.
     collapse: play((at, seconds) => {

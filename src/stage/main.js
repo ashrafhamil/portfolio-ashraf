@@ -57,9 +57,7 @@ function setSound(on, remember = true) {
 }
 
 function paintToggle() {
-  const button = document.querySelector("[data-sound]");
-  if (!button) return;
-  button.setAttribute("aria-pressed", String(playing));
+  for (const button of document.querySelectorAll("[data-sound]")) button.setAttribute("aria-pressed", String(playing));
 }
 
 function setStill(value) {
@@ -135,7 +133,7 @@ function react(event, value, pulled) {
     const gone = scenes.eaten();
     if (gone > eaten) {
       stage?.ping(0.7);
-      sound?.tick(chime++);
+      sound?.swallow(gone);
     }
     eaten = gone;
     dragWords(pulled);
@@ -157,7 +155,7 @@ function gatherWords() {
     .filter((el) => !scenes.owns(el) && !el.querySelector("[data-lens]") && !el.closest("[data-lens]") && !all.some((o) => o !== el && o.contains(el)))
     .map((el) => {
       const box = el.getBoundingClientRect();
-      return { el, box, x: box.left + box.width / 2, y: box.top + box.height / 2, scroll: scrollY, pinned: Boolean(el.closest(".ui")) };
+      return { el, box, x: box.left + box.width / 2, y: box.top + box.height / 2, scroll: scrollY };
     })
     .filter(({ box }) => box.width && box.bottom > 0 && box.top < innerHeight);
 }
