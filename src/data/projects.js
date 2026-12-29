@@ -43,6 +43,7 @@ export const projects = [
     place: "Malaysia",
     link: "https://teratakpaklong.com/",
     image: teratak,
+    photo: true, // a photo, not a screen full of text, so it can round off completely
     alt: "Halaman utama website Teratak Paklong, homestay dan ruang acara",
     title:
       "Sistem tempahan homestay: Teratak Paklong",
@@ -111,13 +112,14 @@ export const projects = [
     kind: "Sistem kedai online dengan bayaran dan kurier",
     services: ["kedai-online", "sistem-bisnes"],
     place: "Malaysia",
+    link: "https://masukjarum.com/",
     image: kedaikita,
-    alt: "Halaman kedai contoh dalam Kedaikita dengan jag, cawan dan vas tembikar",
+    alt: "Kedai online Masuk Jarum yang dibina atas Kedaikita, dengan kit sulaman tangan dan harganya",
     title: "Sistem kedai online dengan bayaran dan kurier: Kedaikita",
     summary:
       "Satu sistem, banyak kedai. Setiap peniaga ada kedai, stok dan panel admin sendiri.",
     about:
-      "Kedaikita ialah sistem kedai online yang saya bina untuk peniaga kecil. Pelanggan bayar terus di kedai, stok ditolak sendiri, dan order yang sudah dibayar dihantar ke EasyParcel untuk urusan pos. Gambar di sini ialah kedai contoh.",
+      "Kedaikita ialah sistem kedai online yang saya bina untuk peniaga kecil. Pelanggan bayar terus di kedai, stok ditolak sendiri, dan order yang sudah dibayar dihantar ke EasyParcel untuk urusan pos. Kedai dalam gambar ialah Masuk Jarum, kedai sulaman tangan yang guna Kedaikita.",
     features: [
       "Bayaran online melalui Billplz",
       "Order berbayar dihantar ke EasyParcel",

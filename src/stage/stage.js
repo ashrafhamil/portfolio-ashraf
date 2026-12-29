@@ -210,7 +210,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
       const box = el.getBoundingClientRect();
       const reach = height * 0.35;
       const gap = Math.max(-box.bottom, box.top - height, 0);
-      const { show = 1, turn = 0, size = 1, ball = [0, 0, 0, 0] } = el.scene || {};
+      const { show = 1, turn = 0, size = 1, ball = [0, 0] } = el.scene || {};
       if (gap >= reach || box.width === 0 || show === 0) continue;
       if (box.right < -width * 0.15 || box.left > width * 1.15) continue;
       const entry = textureFor(el);
@@ -397,12 +397,12 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     const rects = new Float32Array(LAYERS * 4);
     const info = new Float32Array(LAYERS * 2);
     const turns = new Float32Array(LAYERS * 2);
-    const balls = new Float32Array(LAYERS * 4);
+    const balls = new Float32Array(LAYERS * 2);
     for (let i = 0; i < LAYERS; i++) {
       const l = layers[i];
       bind(`uLayer${i}`, 4 + i, l ? l.entry.texture : blank);
       if (!l) continue;
-      balls.set(l.ball, i * 4);
+      balls.set(l.ball, i * 2);
       turns.set([Math.cos(l.turn), -Math.sin(l.turn)], i * 2);
       rects.set([l.x, l.y, l.w, l.h], i * 4);
       info.set([l.alpha, Math.max(0, Math.log2(l.entry.w / l.w))], i * 2);
@@ -410,7 +410,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     gl.uniform4fv(at("uRect"), rects);
     gl.uniform2fv(at("uInfo"), info);
     gl.uniform2fv(at("uTurn"), turns);
-    gl.uniform4fv(at("uBall"), balls);
+    gl.uniform2fv(at("uBall"), balls);
 
     set1("uUnit", unit);
     set1("uRoll", ROLL + hole.turn);

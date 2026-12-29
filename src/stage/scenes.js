@@ -104,16 +104,14 @@ function move(now) {
   duck.style.transform = `translate(-50%, -50%) translate(${near * 40}vw, ${-near * 34}svh) rotate(${far * 300}deg) scale(${0.25 + near * 1.1})`;
 
   // Slingshot. The project in front whips around the hole. Right behind it, the hole bends its
-  // light into a ring, and out of that ring swings the next project. On the way it is a planet:
-  // the flat screen swells into a ball when it leaves, and opens up again when it arrives.
+  // light into a ring, and out of that ring swings the next project. On the way it is a drop:
+  // the screen rounds off as it leaves, still readable, and opens up again when it arrives.
   const k = (t - times.slide) / times.slideStep;
   const step = Math.floor(k);
   const go = clamp((k - step - 0.12) / 0.76) * 2;
   // Slows down at the ring, halfway.
   const at = Math.min(slides.length - 1, step + (soft(clamp(go)) + soft(clamp(go - 1))) / 2);
-  // Every other swing goes around the opposite way.
   trip.swing = Math.floor(at + 0.5);
-  const way = step % 2 ? 1 : -1;
   const vw = innerWidth;
   const vh = trip.unit;
   slides.forEach((s, i) => {
@@ -122,12 +120,14 @@ function move(now) {
     const { el, x, y } = shots[i];
     const angle = u * Math.PI * 2;
     const front = (1 + Math.cos(angle)) / 2; // 0 behind the hole, 1 closest to us
-    const side = Math.sin(angle) * way;
+    // Always on the right: the picture rests on the left and would leave the screen there.
+    const side = Math.abs(Math.sin(angle));
     const depth = Math.pow(front, 1.5);
     const size = 0.42 + 0.58 * depth;
     const turn = side * 0.55 || 0;
-    const ball = 1 - smooth(clamp((front - 0.62) / 0.35));
-    // The whole planet stays on screen, and below the hole on a narrow one.
+    // Photos can become a full drop. Screens full of text only round off, or nobody can tell what they are.
+    const ball = (1 - smooth(clamp((front - 0.62) / 0.35))) * (s.dataset.round ?? 0.5);
+    // The whole drop stays on screen, and below the hole on a narrow one.
     const room = el.offsetHeight * size * 0.66;
     const wish = hole.x * vw * (1 - depth) + x * depth + side * (vw > vh ? Math.min(vw * 0.34, vh * 0.62) : vw * 0.27);
     const px = wish + (clamp(wish, room, vw - room) - wish) * ball;
@@ -136,8 +136,7 @@ function move(now) {
     s.classList.toggle("on", on && front > 0.8);
     s.style.opacity = on ? 1 : 0;
     s.querySelector(".label").style.opacity = smooth(clamp((front - 0.965) / 0.03));
-    const spin = u * Math.abs(u) * 6 * ball;
-    scene(s, on ? 1 : 0, turn, size, [ball, spin, 0.2 - 0.9 * Math.cos(angle), [0.24, 0, -0.36][i]]);
+    scene(s, on ? 1 : 0, turn, size, [ball, 0.2 - 0.9 * Math.cos(angle)]);
   });
 
   // Out of the hole, then back in. The stage moves them, see fall() and dragWords().
