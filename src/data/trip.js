@@ -9,6 +9,9 @@ export const times = {
   end: 12.05,
 };
 
+// Which side of the hole each project of the slingshot scene comes out of: right, left, straight down.
+export const sides = [1, -1, 0];
+
 const { slide, slideStep, orb, orbStep, stand, standStep, end } = times;
 const middle = { x: 0.5, y: 0.47, r: 0.13, tall: { y: 0.5, r: 0.15 } };
 const planet = { x: 0.5, y: 1.1, r: 0.36, tilt: 0.1, glow: 0.85, lens: 0.3, tall: { y: 1.02, r: 0.5 } };

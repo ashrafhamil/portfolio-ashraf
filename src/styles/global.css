@@ -460,6 +460,33 @@ html:not(.live) .hint,
     font-size: clamp(2rem, min(4.4vw, 8svh), 4.25rem);
   }
 
+  .slide.flip a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .slide.flip .shot {
+    order: 1;
+  }
+
+  .slide.flip .label {
+    text-align: right;
+  }
+
+  /* The picture in the middle, its words beside it */
+  .slide.centre a {
+    grid-template-columns: 1fr auto 1fr;
+    width: min(94vw, 190svh);
+  }
+
+  .slide.centre .shot {
+    grid-column: 2;
+    width: min(48vw, 74svh);
+  }
+
+  .slide.centre h3 {
+    font-size: clamp(1.5rem, min(3.7vw, 8svh), 4.25rem);
+  }
+
   .orb {
     justify-content: center;
   }
@@ -586,6 +613,25 @@ html:not(.live) .hint,
 
     .pin .shot {
       width: 100%;
+    }
+
+    .slide:is(.flip, .centre) a {
+      grid-template-columns: 1fr;
+      width: min(86vw, 62svh);
+    }
+
+    .slide:is(.flip, .centre) .shot {
+      grid-column: 1;
+      order: 0;
+      width: 100%;
+    }
+
+    .slide.flip .label {
+      text-align: left;
+    }
+
+    .slide.centre h3 {
+      font-size: clamp(2rem, min(4.4vw, 8svh), 4.25rem);
     }
 
     .orb.work a {

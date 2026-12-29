@@ -1,7 +1,7 @@
 // The pinned part of the homepage. Scrolling plays it like a film: the page stays put and
 // `t` counts the screens scrolled since it was pinned. The hole follows the same clock
 // through data-path. Times here and in src/data/trip.js must agree.
-import { times } from "../data/trip.js";
+import { sides, times } from "../data/trip.js";
 
 const root = document.documentElement;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -120,8 +120,8 @@ function move(now) {
     const { el, x, y } = shots[i];
     const angle = u * Math.PI * 2;
     const front = (1 + Math.cos(angle)) / 2; // 0 behind the hole, 1 closest to us
-    // Always on the right: the picture rests on the left and would leave the screen there.
-    const side = Math.abs(Math.sin(angle));
+    // Out on one side and to rest on the other, so the picture never leaves the screen.
+    const side = Math.abs(Math.sin(angle)) * sides[i];
     const depth = Math.pow(front, 1.5);
     const size = 0.42 + 0.58 * depth;
     const turn = side * 0.55 || 0;
