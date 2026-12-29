@@ -735,14 +735,30 @@ html:not(.live) .hint,
   top: 0;
   left: 0;
   opacity: 0;
+  will-change: translate, opacity;
 }
 
 .orbit span {
-  display: block;
-  font: 760 clamp(1.15rem, 1.75vw, 1.7rem) / 1 var(--display);
-  white-space: nowrap;
-  text-shadow: 0 0 0.5em var(--space), 0 0 0.2em var(--space);
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  will-change: transform;
 }
+
+.orbit img {
+  width: clamp(2.6rem, 4.2vw, 4rem);
+  height: auto;
+}
+
+.orbit b,
+.kit li span {
+  color: var(--dim);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 
 .tech-say {
   position: absolute;
@@ -783,7 +799,6 @@ html:not(.live) .hint,
 
   .orbit,
   .orbit li,
-  .orbit span,
   .tech-say {
     position: static;
     opacity: 1;
@@ -792,7 +807,7 @@ html:not(.live) .hint,
   .orbit {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem 1.75rem;
+    gap: 2rem 2.5rem;
   }
 }
 
@@ -818,13 +833,29 @@ html:not(.live) .hint,
 }
 
 .kit ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35em 1em;
-  max-width: min(20em, 72vw);
-  margin-top: 1.5rem;
-  font: 760 clamp(1.5rem, 3.4vw, 3rem) / 1.1 var(--display);
-  letter-spacing: -0.02em;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 2.25rem 1.5rem;
+  max-width: min(52rem, 72vw);
+  margin-top: 2.25rem;
+}
+
+.kit li {
+  display: grid;
+  gap: 0.75rem;
+  align-content: end;
+  justify-items: start;
+}
+
+.kit img {
+  width: 3rem;
+  height: 3rem;
+}
+
+/* No official logo to show: the name takes its place. */
+.kit li span:only-child {
+  color: var(--light);
+  font: 760 1.2rem / 1.2 var(--display);
 }
 
 /* Person */
@@ -1258,6 +1289,17 @@ html:not(.live) .hint,
 
 @media (max-width: 599px) {
   .kit ul {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem 1rem;
     max-width: none;
+  }
+
+  .kit img {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .kit li span:only-child {
+    font-size: 1rem;
   }
 }

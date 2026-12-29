@@ -10,7 +10,7 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - `src/data/services.js`: services, one page each at `/<slug>/`
 - `src/data/projects.js`: client projects, one page each at `/projek/<slug>/`
 - `src/data/site.js`: WhatsApp number and social links
-- `src/data/tech.js`: every tool yap has used, listed at `/tech/`, plus the names that circle the hole on the homepage. Only add tools found in the v1 skills list or in the code of a real project.
+- `src/data/tech.js`: every tool yap has used, listed at `/tech/`, plus the ones on the homepage. Logos are in `src/assets/tech` (Simple Icons, CC0; AWS, Java, Docker and Playwright from Devicon, MIT). The heading is "Tech stack": yap found "tech yang saya guna" too stiff. Only add tools found in the v1 skills list or in the code of a real project.
 - `src/components/Ask.astro`: sentence form that opens WhatsApp with the message filled in
 - `src/components/Work.astro`: one project block; `Finale.astro`: closing section with the form and links
 - `src/layouts/Base.astro`: meta tags, sky canvas, fixed controls, analytics
@@ -28,13 +28,13 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - `data-lens="text"` and `data-lens="image"` are drawn by the canvas so they bend. The real text and `alt` stay in the HTML for Google and screen readers.
 - `data-reveal` hides words until the hole has moved out of their way.
 - Root classes: `live` (WebGL running), `flat` (no WebGL, too slow, or script failed: shows `public/black-hole.webp`), `calm` (motion stopped by the visitor or by reduced motion).
-- `watch()` in `stage.js` lowers sharpness when frames are late. Do not queue frames outside `wake()` and `frame()`.
+- `watch()` in `stage.js` lowers sharpness when frames are late and gives it back when they are on time again (three tries). It must ignore a hidden or covered window, and the canvas never goes below one pixel per CSS pixel: yap saw a blurry hole on an Intel UHD 620 laptop. Do not queue frames outside `wake()` and `frame()`.
 - Sound is off until the visitor presses Bunyi or holds the hole. Browsers block it before a tap. After that it plays on every page: `ClientRouter` keeps it running, and `tab` in `main.js` (sessionStorage) restarts it after a full page load.
 - The hint under the name is English and faint (`.hint`): yap found it distracting.
 - Holding the hole charges it for 2.6 s (`stepGrip()` in `stage.js`): it swallows the page, then letting go makes it collapse, go black and explode. It explodes by itself after 4.2 s. A quick tap only sends a ripple. Everything during the effect is measured in `uUnit` (the resting radius), because `uRadius` shrinks to almost nothing. Words that are plain HTML are moved by `dragWords()` in `main.js`, with the same formula as `fall()` in the shader: change both together. That includes the fixed bar at the top: nothing on screen may stay behind while the hole eats the page. Keep it to one flash per blast.
 - The homepage trip (`.trip`) is one pinned screen played by scrolling: into the hole, projects that orbit the hole (behind it, each one is bent into a ring and the next comes out of that ring; on the way each picture rounds off into a lit drop but stays readable, `drop()` in `shaders.js`; yap rejected spinning planets with rings; each project takes a different way out, set by `sides` in `trip.js`), projects thrown out of the hole, then the world turning over. `src/data/trip.js` holds the times and the hole's path (`data-path`, in screens scrolled), `src/stage/scenes.js` moves the page to match. Change times only in `trip.js`. No two scenes should put the hole left, then right, again: yap found that repetitive.
 - Without WebGL or with motion stopped, the trip falls back to a plain vertical list that uses each project's `data-hole`. Its CSS is under `.js:not(.flat, .calm)`.
-- The names in `.orbit` (homepage, `moveBelt()` in `scenes.js`) are plain HTML moved around the hole. Three rings on wide screens, one on portrait, a plain list without WebGL or motion.
+- The logos in `.orbit` (homepage, `moveBelt()` in `scenes.js`) are plain HTML images. All follow one spiral: thrown out of the hole, around it, then swallowed. A plain row of logos without WebGL or motion.
 - Secret: a duck drifts through the tunnel. Clicking it shows a link to v1.
 - If the shader or hero changes, remake `public/black-hole.webp` (hero without text, square, 140vmin) and run `scripts/og.mjs`.
 - The display font is Mona Sans (OFL) cut to one width and weight, renamed as its licence requires.

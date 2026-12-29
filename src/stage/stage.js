@@ -8,9 +8,10 @@ const REST = { tilt: 0.16, front: 1, glow: 1, duck: 0, sink: 0, turn: 0, warp: 0
 const LEVELS = [
   { dpr: 2, pixels: 900000, steps: 110 },
   { dpr: 1.5, pixels: 800000, steps: 96 },
-  { dpr: 1.25, pixels: 420000, steps: 84 },
-  { dpr: 1, pixels: 260000, steps: 72 },
-  { dpr: 0.8, pixels: 150000, steps: 60 },
+  { dpr: 1.25, pixels: 480000, steps: 84 },
+  // From here the disk is traced on every other frame, and slides along with the hole in between.
+  { dpr: 1.25, pixels: 420000, steps: 72, half: true },
+  { dpr: 1, pixels: 260000, steps: 60, half: true },
 ];
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -46,6 +47,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   if (duckSrc) loadImage(duckSrc).then((img) => (duckTexture = upload(gl, img)));
 
   let level = matchMedia("(pointer: coarse)").matches ? 2 : 1;
+  const first = level;
   let width = 0;
   let height = 0;
   let scale = 1;
@@ -55,6 +57,8 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   let started = 0;
   let clock = 20;
   let slow = { sum: 0, count: 0 };
+  let good = 0, tries = 0;
+  let traced = null; // where the hole was when the disk was last drawn
   let stalls = 0, before = 0, from = 0, capped = false;
   let stops = [];
   let lensed = [];
@@ -81,6 +85,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     const size = [level, canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio].join();
     if (size === built) return measure();
     built = size;
+    traced = null;
     scale = Math.min(window.devicePixelRatio || 1, q.dpr);
     width = canvas.clientWidth;
     height = canvas.clientHeight;
@@ -359,24 +364,30 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     const jolt = (Math.pow(fed, 3) * 4 * (grip.on ? 1 : 0) + blast * 20 * Math.exp(-Math.max(0, t0) * 3.6)) * scale;
 
     // 1. Disk
-    let t = targets.disk;
-    begin(programs.disk, t);
-    set2("uHole", hx * disk, hy * disk);
-    set1("uRadius", radius * disk);
-    set1("uTime", spin);
-    set1("uHeat", heat);
-    set1("uTilt", tilt);
-    set1("uRoll", ROLL + hole.turn + pointer.sx * 0.03 * near);
-    set1("uGlow", hole.glow * mix(1.25, 1, open) * (1 + fed * 0.35 + blast * 0.8 * Math.exp(-Math.max(0, t0) * 1.6)));
-    set1("uFront", hole.front);
-    gl.uniform1i(at("uSteps"), q.steps);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const skip = q.half && traced && !traced.old && !still && !busy();
+    if (skip) {
+      traced.old = true;
+    } else {
+      traced = { x: hx, y: hy, r: radius, old: false };
+      const t = targets.disk;
+      begin(programs.disk, t);
+      set2("uHole", hx * disk, hy * disk);
+      set1("uRadius", radius * disk);
+      set1("uTime", spin);
+      set1("uHeat", heat);
+      set1("uTilt", tilt);
+      set1("uRoll", ROLL + hole.turn + pointer.sx * 0.03 * near);
+      set1("uGlow", hole.glow * mix(1.25, 1, open) * (1 + fed * 0.35 + blast * 0.8 * Math.exp(-Math.max(0, t0) * 1.6)));
+      set1("uFront", hole.front);
+      gl.uniform1i(at("uSteps"), q.steps);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    // 2. Glow
-    blur(targets.disk, targets.nearA, 1, 0);
-    blur(targets.nearA, targets.nearB, 0, 1);
-    blur(targets.nearB, targets.farA, 1, 0);
-    blur(targets.farA, targets.farB, 0, 1);
+      // 2. Glow
+      blur(targets.disk, targets.nearA, 1, 0);
+      blur(targets.nearA, targets.nearB, 0, 1);
+      blur(targets.nearB, targets.farA, 1, 0);
+      blur(targets.farA, targets.farB, 0, 1);
+    }
 
     // 3. Everything behind, bent. New textures are made here, before any are bound.
     const layers = visibleLayers();
@@ -387,6 +398,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     set1("uRadius", radius);
     set1("uTime", clock);
     set1("uLens", lens);
+    gl.uniform3f(at("uTraced"), traced.x, traced.y, traced.r / radius);
     set1("uScale", scale);
     set1("uGlow", hole.glow);
     bind("uDisk", 0, targets.disk.texture);
@@ -516,14 +528,25 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
       slow = { sum: 0, count: 0 };
       return;
     }
-    stalls = ms > 400 ? stalls + 1 : 0;
-    if (stalls === 1) return;
+    // A hidden or covered window gets a frame now and then. That says nothing about the machine.
+    if (!canvas.clientWidth) return;
+    stalls = ms > 250 ? stalls + 1 : 0;
+    if (stalls > 0 && stalls < 12) return;
     slow.sum += ms;
     slow.count++;
     if (slow.count < 45 && slow.sum < 2500) return;
     const mean = slow.sum / slow.count;
     slow = { sum: 0, count: 0 };
-    if (mean < (capped ? 36 : 21)) return;
+    // Fast again for a few seconds: give the sharpness back, but do not keep trying.
+    good = mean < 17.6 ? good + 1 : 0;
+    if (good >= 5 && level > first && tries < 3) {
+      good = before = 0;
+      tries++;
+      level--;
+      return resize();
+    }
+    // Below level 2 it starts to look soft, so there a few lost frames are the better deal.
+    if (mean < (capped ? 36 : level < 2 ? 21 : 27)) return;
     // Low Power Mode caps the screen at 30 Hz. If less work did not help, put the sharpness back.
     if (before && mean < 36 && mean > before * 0.93) {
       capped = true;

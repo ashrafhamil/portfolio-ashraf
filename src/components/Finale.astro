@@ -16,7 +16,7 @@ const { selected, heading = "Sekarang giliran bisnes anda." } = Astro.props;
     <nav class="links" aria-label="Halaman lain">
       {services.map((s) => <a href={`/${s.slug}/`}>{s.name}</a>)}
       <a href="/projek/">Semua projek</a>
-      <a href="/tech/">Tech yang saya guna</a>
+      <a href="/tech/">Tech stack</a>
       <a href={site.linkedin}>LinkedIn</a>
       <a href={site.github}>GitHub</a>
       <a href={site.instagram}>Instagram</a>

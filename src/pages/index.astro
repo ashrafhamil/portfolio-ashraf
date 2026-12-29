@@ -9,7 +9,7 @@ import { path, sides, times } from "../data/trip.js";
 import { site } from "../data/site.js";
 import { services } from "../data/services.js";
 import { projects } from "../data/projects.js";
-import { orbit, total } from "../data/tech.js";
+import { logo, orbit } from "../data/tech.js";
 
 const right = { x: 0.82, y: 0.3, r: 0.1, tilt: 0.16 };
 const left = { x: 0.18, y: 0.3, r: 0.1, tilt: 0.16 };
@@ -21,7 +21,7 @@ const business = {
   url: new URL("/", Astro.site).href,
   image: new URL("/og-image.jpg", Astro.site).href,
   telephone: `+${site.phoneIntl}`,
-  founder: { "@type": "Person", name: site.name, knowsAbout: orbit.map((t) => t.name) },
+  founder: { "@type": "Person", name: site.name, knowsAbout: orbit },
   address: { "@type": "PostalAddress", addressRegion: "Perak", addressCountry: "MY" },
   areaServed: [
     { "@type": "City", name: "Ipoh" },
@@ -107,11 +107,11 @@ const schema = {
   <section class="tech" id="tech" data-path='[{"p":0,"x":0.5,"y":0.42,"r":0.13,"tilt":0.2,"turn":-3.35,"tall":{"y":0.4,"r":0.13}},{"p":1,"x":0.5,"y":0.42,"r":0.13,"tilt":0.2,"turn":-3.05,"tall":{"y":0.4,"r":0.13}}]'>
     <div class="tech-in">
       <ul class="orbit">
-        {orbit.map((t) => <li data-ring-no={t.ring} class:list={{ big: !t.small }}><span>{t.name}</span></li>)}
+        {orbit.map((name, i) => <li class:list={{ big: i > 11 }}><span><img src={logo(name)} alt="" width="48" height="48" /><b>{name}</b></span></li>)}
       </ul>
       <div class="tech-say">
-        <h2>Tech yang saya guna</h2>
-        <p>Dari database sampai ke cloud. <a href="/tech/">Lihat semua {total} tech</a></p>
+        <h2>Tech stack</h2>
+        <p>Dari database sampai ke cloud. <a href="/tech/">Lihat semua</a></p>
       </div>
     </div>
   </section>

@@ -76,7 +76,7 @@ const words = (title, line, width) => `<div class="words" style="width:${width}p
 const sky = `<img class="hole" src="${hole}" style="right:-330px;top:-185px;width:1000px">`;
 for (const s of services) await card(s.slug, sky + words(`${s.name} untuk Ipoh dan Perak`, s.short, 640));
 await card("projek", sky + words("Projek sistem dan website", "Sistem haji, tempahan homestay, kelab badminton dan kedai online.", 640));
-await card("tech", sky + words("Tech yang saya guna", "AWS, Cloudflare, Docker, GitHub, GitLab, Bitbucket, Laravel, Next.js dan banyak lagi.", 640));
+await card("tech", sky + words("Tech stack", "AWS, Cloudflare, Docker, GitHub, GitLab, Bitbucket, Laravel, Next.js dan banyak lagi.", 640));
 for (const p of projects) {
   await card(p.slug, `<img class="hole" src="${hole}" style="right:120px;top:-330px;width:820px"><img class="shot" src="${await data(p.file)}">` + words(p.name, p.kind, 470));
 }

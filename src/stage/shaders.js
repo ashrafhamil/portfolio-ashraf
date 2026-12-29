@@ -150,6 +150,7 @@ precision highp float;
 precision highp sampler2D;
 uniform vec2 uSize, uHole;
 uniform float uRadius, uTime, uLens, uScale, uGlow;
+uniform vec3 uTraced; // where the hole was in the disk picture, and how much bigger
 uniform sampler2D uDisk, uBloomNear, uBloomFar, uDuck;
 uniform sampler2D uLayer0, uLayer1, uLayer2, uLayer3, uLayer4;
 uniform vec4 uRect[${LAYERS}];
@@ -378,7 +379,7 @@ void main() {
     color = color * (1.0 - d.a) + d.rgb;
   }
 
-  vec2 uv = at / uSize;
+  vec2 uv = (uTraced.xy + (at - uHole) * uTraced.z) / uSize;
   vec4 disk = texture(uDisk, uv);
   vec3 bloom = texture(uBloomNear, uv).rgb * 0.22 + texture(uBloomFar, uv).rgb * 0.34;
   bloom *= mix(0.3, 1.0, smoothstep(0.75, 1.15, r));
