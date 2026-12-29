@@ -10,7 +10,7 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - `src/data/services.js`: services, one page each at `/<slug>/`
 - `src/data/projects.js`: client projects, one page each at `/projek/<slug>/`
 - `src/data/site.js`: WhatsApp number and social links
-- `src/data/tech.js`: every tool yap has used, listed at `/tech/`, plus the ones on the homepage. Logos are in `src/assets/tech` (Simple Icons, CC0; AWS, Java, Docker and Playwright from Devicon, MIT). The heading is "Tech stack": yap found "tech yang saya guna" too stiff. Only add tools found in the v1 skills list or in the code of a real project.
+- `src/data/tech.js`: every tool yap has used, listed at `/tech/`, plus the ones on the homepage. Logos are in `src/assets/tech` (Simple Icons, CC0; AWS, Java, Docker and Playwright from Devicon, MIT; ChatGPT, Gemini, Antigravity and Cursor from LobeHub Icons, MIT). The heading is "Tech stack": yap found "tech yang saya guna" too stiff. Only add tools found in the v1 skills list or in the code of a real project.
 - `src/components/Ask.astro`: sentence form that opens WhatsApp with the message filled in
 - `src/components/Work.astro`: one project block; `Finale.astro`: closing section with the form and links
 - `src/layouts/Base.astro`: meta tags, sky canvas, fixed controls, analytics
@@ -51,4 +51,4 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - Share pictures: `public/og-image.jpg` for the homepage, `public/og/<slug>.jpg` for every other page, made by `scripts/og.mjs`. Run it after changing a service, project name or project picture. The og title is the title without the name, or `ogTitle`.
 - URLs end with a slash. The sitemap is generated at build time and leaves out v1.
 - v1 stays `noindex`, so do not block `/v1/` in robots.txt (Google must be able to read the tag).
-- Branches: `v2` is the version yap approved on 2026-12-29 (58c431f) and stays as it is. `v3` was merged into `master` and went live the same day. Vercel deploys `master` to ashrafhamil.com. `v4` adds the tools section and `/tech/`; not live until yap says so.
+- Branches: `v2` is the version yap approved on 2026-12-29 (58c431f) and stays as it is. `v3` was merged into `master` and went live the same day. Vercel deploys `master` to ashrafhamil.com. `v4` added the tools section and `/tech/` and went live on 2026-12-30. `v5` is next; not live until yap says so.

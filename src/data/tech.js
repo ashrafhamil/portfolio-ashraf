@@ -1,5 +1,5 @@
-// Tools yap has really used: from the v1 skills list, or found in the code of a project.
-// Do not add one without either. The second word is the logo in src/assets/tech.
+// Tools yap has really used: named by yap, from the v1 skills list, or found in the code of a project.
+// Do not add one without that. The second word is the logo in src/assets/tech.
 export const groups = [
   {
     name: "Cloud, hosting dan domain",
@@ -37,9 +37,14 @@ export const groups = [
     items: [["ToyyibPay"], ["Billplz"], ["EasyParcel"], ["WhatsApp", "whatsapp"], ["Telegram", "telegram"], ["Resend", "resend"], ["Brevo", "brevo"]],
   },
   {
-    name: "Ujian, statistik dan AI",
+    name: "Ujian dan statistik",
     note: "Supaya sistem disemak sebelum anda jumpa masalahnya.",
-    items: [["Vitest", "vitest"], ["Playwright", "playwright"], ["PHPUnit"], ["Pest"], ["Postman", "postman"], ["Umami", "umami"], ["Google Analytics", "googleanalytics"], ["Claude API", "claude"]],
+    items: [["Vitest", "vitest"], ["Playwright", "playwright"], ["PHPUnit"], ["Pest"], ["Postman", "postman"], ["Umami", "umami"], ["Google Analytics", "googleanalytics"]],
+  },
+  {
+    name: "AI",
+    note: "Membantu saya bina dan semak sistem dengan lebih cepat.",
+    items: [["Claude", "claude"], ["ChatGPT", "openai"], ["Gemini", "gemini"], ["Antigravity", "antigravity"], ["Cursor", "cursor"]],
   },
 ];
 
