@@ -1,10 +1,10 @@
 import azmi from "../assets/projek/azmi.jpg";
 import teratak from "../assets/projek/teratakpaklong.jpg";
-import santuy from "../assets/projek/santuyplay.jpg";
+import santuy from "../assets/projek/santuybc.jpg";
 import shay from "../assets/projek/shayahmad.jpg";
 import norismiza from "../assets/projek/norismiza.jpg";
 import kembara from "../assets/projek/kembaraumrah.jpg";
-import kedaikita from "../assets/projek/kedaikita.jpg";
+import masukjarum from "../assets/projek/masukjarum.jpg";
 
 // Systems before plain websites. The homepage trip shows them in this order.
 export const projects = [
@@ -60,42 +60,42 @@ export const projects = [
     ],
   },
   {
-    slug: "kedaikita",
+    slug: "masuk-jarum",
     description:
-      "Sistem kedai online untuk peniaga kecil, dipakai oleh Masuk Jarum: bayaran online, stok, kadar pos ikut berat dan order terus ke EasyParcel.",
-    name: "Kedaikita",
+      "Sistem kedai online untuk Masuk Jarum, kedai sulaman tangan: bayaran online, stok, kadar pos ikut berat dan order terus ke EasyParcel.",
+    name: "Masuk Jarum",
     kind: "Sistem kedai online dengan bayaran dan kurier",
     services: ["kedai-online", "sistem-bisnes"],
     place: "Malaysia",
     link: "https://masukjarum.com/",
-    image: kedaikita,
-    alt: "Kedai online Masuk Jarum yang dibina atas Kedaikita, dengan kit sulaman tangan dan harganya",
-    title: "Sistem kedai online: Kedaikita",
+    image: masukjarum,
+    alt: "Halaman kedai online Masuk Jarum dengan kit sulaman tangan dan harganya",
+    title: "Sistem kedai online: Masuk Jarum",
     summary:
-      "Satu sistem, banyak kedai. Setiap peniaga ada kedai, stok dan panel admin sendiri.",
+      "Kedai sulaman tangan dengan bayaran online, stok dan pos yang diurus dari satu panel admin.",
     about:
-      "Kedaikita ialah sistem kedai online yang saya bina untuk peniaga kecil. Pelanggan bayar terus di kedai, stok ditolak sendiri, dan order yang sudah dibayar dihantar ke EasyParcel untuk urusan pos. Kedai dalam gambar ialah Masuk Jarum, kedai sulaman tangan yang guna Kedaikita.",
+      "Masuk Jarum menjual kit sulaman tangan. Pelanggan bayar terus di kedai, stok ditolak sendiri, dan order yang sudah dibayar dihantar ke EasyParcel untuk urusan pos.",
     features: [
       "Bayaran online melalui Billplz",
       "Order berbayar dihantar ke EasyParcel",
       "Kadar pos ikut berat dan kawasan",
       "Stok, pilihan produk dan produk digital",
       "Resit melalui emel",
-      "Setiap kedai boleh guna domain sendiri",
+      "Panel admin untuk produk dan order",
     ],
   },
   {
-    slug: "santuy-play",
+    slug: "santuy-bc",
     description:
       "Sistem tempahan slot untuk kelab badminton sosial. Pemain tengok kalendar, pilih sesi dan tempah slot tanpa perlu daftar akaun.",
-    name: "Santuy Play",
+    name: "Santuy BC",
     kind: "Sistem kelab badminton: slot, pemain dan kewangan",
     services: ["sistem-bisnes", "sistem-booking"],
     place: "KL dan Selangor",
-    link: "https://santuy-play.vercel.app/",
+    link: "https://santuybc.com/",
     image: santuy,
     alt: "Halaman utama Santuy BC dengan kalendar sesi badminton",
-    title: "Sistem tempahan slot badminton: Santuy Play",
+    title: "Sistem tempahan slot badminton: Santuy BC",
     summary: "Sistem tempahan slot, kehadiran dan ganjaran untuk kelab badminton sosial.",
     about:
       "Santuy BC menganjurkan sesi badminton sosial sekitar Kepong, Batu Caves, Selayang dan Gombak. Pemain tengok kalendar, pilih sesi dan tempah slot tanpa perlu daftar akaun.",

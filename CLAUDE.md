@@ -43,7 +43,7 @@ Portfolio for ashrafhamil.com. Static Astro site, deployed on Vercel (project `a
 - Systems are the main work, websites come second (yap, 2026-12-29). Keep that order in the hero, titles, services and projects. Do not claim front-end skill or write lines about eye-catching websites.
 - Copy is in Malay, addressed to small business owners in Perak/Ipoh (saya/anda).
 - Label unpaid or pitch work as "konsep" (Shay Ahmad is one, shown with permission). Do not invent prices, results or testimonials.
-- `link` is optional in a project. Kembara Umrah has none: its screenshot was taken from a local copy with sample data. Kedaikita shows and links to masukjarum.com, a real shop on it (yap said to). Never use real customer data in an image.
+- `link` is optional in a project. Kembara Umrah has none: its screenshot was taken from a local copy with sample data. The shop system (repo `kedaikita`) is shown as Masuk Jarum, its only live shop, and the badminton system (repo `santuy-play`) as Santuy BC (yap said to). Their old addresses redirect in `vercel.json`. Never use real customer data in an image.
 - Check feature lists against the project's own repo. Teratak Paklong's repo is `amira-homestay`.
 
 ## SEO
