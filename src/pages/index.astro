@@ -6,6 +6,7 @@ import Finale from "../components/Finale.astro";
 import ashraf from "../assets/ashraf.jpg";
 import duck from "../assets/duck.png";
 import { path, sides, times } from "../data/trip.js";
+import { chores, done } from "../data/chores.js";
 import { site } from "../data/site.js";
 import { services } from "../data/services.js";
 import { projects } from "../data/projects.js";
@@ -13,11 +14,16 @@ import { logo, orbit } from "../data/tech.js";
 
 const right = { x: 0.82, y: 0.3, r: 0.1, tilt: 0.16 };
 const left = { x: 0.18, y: 0.3, r: 0.1, tilt: 0.16 };
+// The more it swallows, the bigger and brighter it gets.
+const feeding = [
+  { p: -0.15, x: 0.5, y: 0.45, r: 0.11, tilt: 0.42, glow: 0.7, tall: { r: 0.14 } },
+  { p: done, x: 0.5, y: 0.45, r: 0.17, tilt: 0.42, glow: 1.15, tall: { r: 0.21 } },
+];
 const business = {
   "@type": "LocalBusiness",
   "@id": new URL("/#bisnes", Astro.site).href,
   name: "Ashraf Hamil",
-  description: "Freelance developer di Perak. Buat sistem bisnes, sistem booking, kedai online dan website.",
+  description: "Freelance developer di Perak. Buat sistem bisnes, automasi kerja manual, sistem booking, kedai online dan website.",
   url: new URL("/", Astro.site).href,
   image: new URL("/og-image.jpg", Astro.site).href,
   telephone: `+${site.phoneIntl}`,
@@ -52,24 +58,33 @@ const schema = {
 
 <Base
   home
-  title="Buat Sistem & Website di Ipoh, Perak | Ashraf Hamil"
-  ogTitle="Ashraf Hamil: buat sistem untuk bisnes di Ipoh dan Perak"
-  description="Freelance developer di Perak. Saya buat sistem bisnes, sistem booking, kedai online dan website untuk bisnes di Ipoh dan seluruh Perak. Tanya di WhatsApp."
+  title="Sistem, Automasi & Website di Ipoh, Perak | Ashraf Hamil"
+  ogTitle="Ashraf Hamil: sistem dan automasi untuk bisnes di Ipoh dan Perak"
+  description="Freelance developer di Perak. Saya bina sistem bisnes, automasikan kerja manual, dan buat sistem booking, kedai online dan website di Ipoh dan Perak."
   schema={schema}
 >
   <section class="hero" data-hole='{"x":0.5,"y":0.47,"r":0.165,"tilt":0.13,"duck":1}' data-hole-short='{"y":0.42}' data-hole-tall='{"y":0.45,"r":0.2}'>
     <h1>
       <span class="name"><span data-lens="text">Ashraf</span> <span data-lens="text">Hamil</span></span>
-      <span class="job">Saya buat sistem untuk bisnes di Ipoh dan Perak. Website pun boleh.</span>
+      <span class="job">Saya bina sistem dan automasikan kerja manual untuk bisnes di Ipoh dan Perak.</span>
     </h1>
     <p class="hint" lang="en">Press and hold black hole</p>
+  </section>
+
+  <section class="chores" data-path={JSON.stringify(feeding)} data-hole='{"x":0.92,"y":0.5,"r":0.14,"tilt":0.3}' data-hole-tall='{"x":1.12,"y":0.8,"r":0.12}' style={`--screens: ${done + 1.1}`}>
+    <div class="chores-in">
+      <h2>Masih buat semua ini secara manual?</h2>
+      <ul data-chores>
+        {chores.map((c) => <li style={`--x: ${c.wide[0]}; --y: ${c.wide[1]}; --tx: ${c.tall[0]}; --ty: ${c.tall[1]}`}><span>{c.text}</span></li>)}
+      </ul>
+    </div>
   </section>
 
   <section class="trip" data-path={JSON.stringify(path)} style={`--screens: ${times.end + 1}`}>
     <div class="pin">
       <div class="say" data-hole='{"x":0.5,"y":1.46,"r":0.62,"tilt":0.1}' data-hole-tall='{"y":1.15,"r":0.6}'>
-        <p class="line">Rekod bersepah dalam Excel, buku dan WhatsApp?</p>
-        <p class="line">Satu sistem uruskan semuanya.</p>
+        <p class="line">Biar sistem yang buat.</p>
+        <p class="line">Anda fokus pada bisnes.</p>
       </div>
 
       <button class="secret" type="button" data-secret aria-label="Itik" tabindex="-1">
@@ -119,7 +134,7 @@ const schema = {
     <div>
       <h2>Saya Ashraf. Anda berurusan terus dengan saya.</h2>
       <p>
-        Saya freelance developer di Perak, buat sistem untuk bisnes. Saya yang dengar apa bisnes anda perlukan, saya yang bina, dan saya juga yang jawab WhatsApp. Cerita
+        Saya freelance developer di Perak. Saya bina sistem dan automasikan kerja manual untuk bisnes. Saya yang dengar apa bisnes anda perlukan, saya yang bina, dan saya juga yang jawab WhatsApp. Cerita
         dulu apa yang anda nak, kemudian saya bagi sebut harga ikut kerja yang diperlukan.
       </p>
     </div>

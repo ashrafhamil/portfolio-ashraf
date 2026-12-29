@@ -1,6 +1,7 @@
 // The pinned part of the homepage. Scrolling plays it like a film: the page stays put and
 // `t` counts the screens scrolled since it was pinned. The hole follows the same clock
 // through data-path. Times here and in src/data/trip.js must agree.
+import { pace } from "../data/chores.js";
 import { sides, times } from "../data/trip.js";
 
 const root = document.documentElement;
@@ -24,6 +25,7 @@ function show(el, amount) {
 
 function measure() {
   measureBelt();
+  measureChores();
   const el = document.querySelector(".trip");
   if (!el || root.matches(".flat, .calm")) {
     if (trip) reset();
@@ -101,10 +103,108 @@ function moveBelt() {
   belt.say.style.opacity = open;
 }
 
+// Manual work that the hole swallows, one job at a time. Each one leaves letter by letter:
+// the end closest to the hole goes first and the rest follows it down like a thread.
+let chores = null;
+
+function measureChores() {
+  const list = document.querySelector("[data-chores]");
+  if (!list || root.matches(".flat, .calm")) {
+    for (const copy of document.querySelectorAll("[data-chores] [aria-hidden]")) copy.remove();
+    for (const el of document.querySelectorAll("[data-chores] .quiet")) el.classList.remove("quiet");
+    list?.previousElementSibling.removeAttribute("style");
+    return (chores = null);
+  }
+  const pin = list.parentElement;
+  const offset = pin.getBoundingClientRect().top;
+  const eaten = chores?.list === list ? chores.eaten : 0;
+  chores = { list, pin, section: pin.parentElement, say: list.previousElementSibling, eaten };
+  chores.jobs = [...list.children].map((li) => {
+    if (!li.querySelector("[aria-hidden]")) split(li);
+    const letters = [...li.querySelectorAll("i")];
+    for (const el of letters) el.style.transform = el.style.color = el.style.opacity = "";
+    return {
+      li,
+      at: null,
+      letters: letters.map((el) => {
+        const box = el.getBoundingClientRect();
+        return { el, x: box.left + box.width / 2, y: box.top + box.height / 2 - offset };
+      }),
+    };
+  });
+}
+
+// The whole sentence stays in the page for screen readers. The letters are a copy.
+function split(li) {
+  const text = li.firstElementChild;
+  const copy = document.createElement("span");
+  copy.ariaHidden = "true";
+  for (const part of text.textContent.split(" ")) {
+    const word = document.createElement("span");
+    word.className = "word";
+    for (const letter of part) word.append(Object.assign(document.createElement("i"), { textContent: letter }));
+    copy.append(word, " ");
+  }
+  text.classList.add("quiet");
+  li.append(copy);
+}
+
+function moveChores() {
+  if (!chores) return;
+  if (!chores.list.isConnected) return (chores = null);
+  const { section, pin, jobs, say } = chores;
+  const vh = pin.clientHeight;
+  const t = -section.getBoundingClientRect().top / vh;
+  if (t < -1.2 || t > section.offsetHeight / vh + 0.2) return;
+  const end = pace.first + pace.step * (jobs.length - 1) + pace.last;
+  say.style.opacity = smooth(clamp((t + 0.5) / 0.4)) * (1 - smooth(clamp((t - end + 0.15) / 0.3)));
+  const hx = hole.x * innerWidth;
+  const hy = hole.y * vh;
+  const rim = hole.r * Math.min(innerWidth, vh);
+  let eaten = 0;
+  jobs.forEach((job, i) => {
+    job.li.style.opacity = smooth(clamp((t + 0.55 - i * 0.03) / 0.3));
+    const u = clamp((t - pace.first - i * pace.step) / pace.last);
+    if (u > 0.85) eaten++;
+    if (u === job.at) return;
+    job.at = u;
+    const { letters } = job;
+    const flip = letters[0].x < hx;
+    const lead = flip ? letters.at(-1) : letters[0];
+    letters.forEach((letter, j) => {
+      const wait = (flip ? letters.length - 1 - j : j) / letters.length;
+      const p = clamp(u * 1.55 - wait * 0.55);
+      const style = letter.el.style;
+      if (p === 0) return (style.transform = style.color = style.opacity = "");
+      // Everyone slides into the path of the first letter.
+      const join = smooth(clamp(p * 1.7)) * 0.85;
+      const dx = letter.x + (lead.x - letter.x) * join - hx;
+      const dy = letter.y + (lead.y - letter.y) * join - hy;
+      const from = Math.hypot(dx, dy);
+      const far = from + (rim * 0.9 - from) * Math.pow(p, 1.7);
+      const spin = Math.pow(p, 1.8) * 4.4;
+      const start = Math.atan2(dy, dx);
+      const angle = start + spin;
+      // The letters turn into the direction they travel, so the sentence stays a thread.
+      const along = start + 1.9 + (flip ? 0 : Math.PI);
+      const turn = along - Math.PI * 2 * Math.round(along / (Math.PI * 2)) + spin;
+      const lean = Math.pow(p, 1.3);
+      const stretch = 1 + lean * 1.6;
+      const thin = 1 - lean * 0.45;
+      style.transform = `translate(${hx + Math.cos(angle) * far - letter.x}px, ${hy + Math.sin(angle) * far - letter.y}px) rotate(${turn * smooth(clamp(p * 2.2))}rad) scale(${stretch}, ${thin})`;
+      const heat = smooth(clamp((p - 0.25) / 0.45));
+      style.color = `rgb(${Math.round(246 + 9 * heat)} ${Math.round(242 - 62 * heat)} ${Math.round(255 - 185 * heat)})`;
+      style.opacity = smooth(clamp((far / rim - 0.98) / 0.35));
+    });
+  });
+  chores.eaten = eaten;
+}
+
 let hole = { x: 0.5, y: 0.2, r: 0.1 };
 function move(now) {
   if (now) hole = now;
   moveBelt();
+  moveChores();
   if (!trip) return;
   if (!trip.el.isConnected) return (trip = null);
   const { lines, slides, shots, orbs, stands, duck, note } = trip;
@@ -196,6 +296,8 @@ export const scenes = {
     if (!trip) return [];
     return trip.words[Math.max(-1, Math.floor((trip.t - times.orb) / times.orbStep)) + 1] ?? [];
   },
+  // How many jobs are gone.
+  eaten: () => chores?.eaten ?? 0,
   // Which project is orbiting now. Changes at the moment of the ring.
   swing: () => (trip && trip.t > times.slide - 0.5 && trip.t < times.orb ? trip.swing : null),
   owns: (el) => Boolean(trip && el.closest(".orb, .slide:last-child")),

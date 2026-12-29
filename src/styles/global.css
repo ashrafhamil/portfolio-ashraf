@@ -298,6 +298,84 @@ html:not(.live) .hint,
   display: none;
 }
 
+/* Manual work, swallowed one by one. scenes.js moves the letters. */
+.chores {
+  padding: 16svh var(--edge);
+}
+
+.chores h2 {
+  max-width: 16ch;
+  font-size: clamp(1.75rem, min(4vw, 7svh), 3.5rem);
+}
+
+.chores ul {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  font-weight: 600;
+  font-size: clamp(1.0625rem, min(1.75vw, 3.2svh), 1.75rem);
+  line-height: 1.2;
+}
+
+.js:not(.flat, .calm) {
+  .chores {
+    height: calc(var(--screens) * 100svh);
+    padding: 0;
+  }
+
+  .chores-in {
+    position: sticky;
+    top: 0;
+    overflow: clip;
+    height: 100svh;
+  }
+
+  .chores h2 {
+    position: absolute;
+    right: var(--edge);
+    bottom: 7svh;
+    left: var(--edge);
+    max-width: none;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .chores ul {
+    position: absolute;
+    inset: 0;
+    display: block;
+    margin: 0;
+  }
+
+  .chores li {
+    position: absolute;
+    top: calc(var(--y) * 1%);
+    left: calc(var(--x) * 1%);
+    width: max-content;
+    max-width: 11.5em;
+    text-align: center;
+    text-wrap: balance;
+    translate: -50% -50%;
+  }
+
+  @media (max-aspect-ratio: 1) {
+    .chores li {
+      top: calc(var(--ty) * 1%);
+      left: calc(var(--tx) * 1%);
+      max-width: min(9em, 42vw);
+    }
+
+    .chores ul {
+      font-size: clamp(1.0625rem, 2.7vw, 2rem);
+    }
+  }
+}
+
+.chores :is(.word, i) {
+  display: inline-block;
+  font-style: normal;
+}
+
 /* One sentence above the rim */
 .say {
   display: grid;
@@ -688,7 +766,7 @@ html:not(.live) .hint,
 }
 
 .offers li + li {
-  margin-top: clamp(2rem, 4.5svh, 4rem);
+  margin-top: clamp(1.75rem, 3.4svh, 3.25rem);
 }
 
 .offers a {
@@ -697,7 +775,7 @@ html:not(.live) .hint,
 }
 
 .offers h3 {
-  font-size: clamp(2.4rem, min(7.4vw, 9.5svh), 7rem);
+  font-size: clamp(2.1rem, min(6vw, 7.6svh), 6rem);
   transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s;
 }
 
@@ -707,7 +785,8 @@ html:not(.live) .hint,
 }
 
 .offers p {
-  max-width: 40ch;
+  text-wrap: balance;
+  max-width: 62ch;
   margin-top: 0.6rem;
   color: var(--dim);
 }

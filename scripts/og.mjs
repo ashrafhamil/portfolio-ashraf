@@ -41,7 +41,7 @@ await page.route(`${home}/`, async (route) => {
     .toString()
     .replace(/data-hole="[^"]*"/, (m) => m.replace("0.47", "0.42").replace("0.165", "0.18"))
     .replace('class="name"', 'class="name" style="top:42%"')
-    .replace(/(class="job"[^>]*>)[^<]*/, "$1Saya buat sistem untuk bisnes di Ipoh dan Perak.")
+    .replace(/(class="job"[^>]*>)[^<]*/, "$1Sistem dan automasi untuk bisnes di Ipoh dan Perak.")
     .replace("</head>", "<style>.ui,.hint{display:none!important}.job{font-size:38px!important;max-width:none!important;left:0!important;right:0;text-align:center;bottom:44px!important}</style></head>");
   await route.fulfill({ contentType: "text/html", body: html });
 });

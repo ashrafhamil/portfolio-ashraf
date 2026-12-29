@@ -21,6 +21,27 @@ export const services = [
     prepare: "Cerita langkah kerja anda sekarang, dan contoh Excel atau borang yang anda guna.",
   },
   {
+    slug: "automasi-bisnes",
+    name: "Automasi kerja manual",
+    option: "automasi kerja manual",
+    title: "Automasi Kerja Manual di Ipoh, Perak | Ashraf Hamil",
+    description:
+      "Automasi untuk bisnes di Ipoh dan Perak: resit, invois, stok, peringatan bayaran dan laporan dibuat sendiri oleh sistem. Tanya melalui WhatsApp.",
+    heading: "Automasi kerja manual untuk bisnes di Ipoh dan Perak",
+    short: "Kerja yang sama setiap hari, sistem yang buat. Resit, stok, peringatan dan laporan.",
+    intro:
+      "Kalau staf anda salin order ke Excel, taip resit dan kira stok setiap hari, kerja itu boleh dibuat oleh sistem. Saya tengok langkah kerja anda, cari yang berulang, dan automasikan satu demi satu.",
+    suits: "Bisnes yang banyak salin data, taip dokumen yang sama atau hantar mesej yang sama setiap hari.",
+    includes: [
+      "Resit dan invois dijana sendiri selepas bayaran",
+      "Stok ditolak sendiri setiap kali ada order",
+      "Peringatan dihantar ikut jadual melalui emel atau Telegram",
+      "Order dihantar terus ke servis kurier",
+      "Laporan dan fail Excel siap dari rekod yang sama",
+    ],
+    prepare: "Senarai kerja yang anda buat berulang kali, dan contoh fail atau mesej yang anda guna.",
+  },
+  {
     slug: "sistem-booking",
     name: "Sistem booking",
     option: "sistem booking",

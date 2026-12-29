@@ -109,6 +109,7 @@ let inside = false;
 let sunk = false;
 let swing = null;
 let chime = 0;
+let eaten = 0;
 function react(event, value, pulled) {
   if (event === "measure") return scenes.measure();
   if (event === "move") return scenes.move(value);
@@ -131,6 +132,12 @@ function react(event, value, pulled) {
       }
       swing = now;
     }
+    const gone = scenes.eaten();
+    if (gone > eaten) {
+      stage?.ping(0.7);
+      sound?.tick(chime++);
+    }
+    eaten = gone;
     dragWords(pulled);
     root.classList.toggle("blast", words.length > 0 || value.warp > 0.3);
   } else if (event === "collapse") {
