@@ -1,12 +1,12 @@
 import { quadVertex, gasFragment, traceFragment, diskFragment, bloomFragment, viewFragment, LAYERS } from "./shaders.js";
 import { createForge } from "./forge.js";
-import { createPapers } from "./papers.js";
+import { createGrid } from "./grid.js";
 
 const LENS = 2.4;
 const ROLL = -0.24;
 const CHARGE_TIME = 2.6;
 const LIMIT = 4.2; // held this long, it blows by itself
-const REST = { tilt: 0.16, front: 1, glow: 1, duck: 0, sink: 0, turn: 0, warp: 0, inside: 0, lens: 1 };
+const REST = { tilt: 0.16, front: 1, glow: 1, duck: 0, sink: 0, turn: 0, warp: 0, inside: 0, lens: 1, grid: 0 };
 // Pixels in the disk while the hole moves, and once it rests. At rest the slow part is done once,
 // so it can be as sharp as the screen.
 const LEVELS = [
@@ -74,12 +74,11 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   let lensed = [];
   let forge = null;
   let forgeAt = null;
-  let papers = null;
-  let desk = null;
+  let grid = null;
   let dead = false;
   let built = "";
 
-  const hole = { x: 0.5, y: 0.45, r: 0.15, tilt: 0.16, front: 1, glow: 1, duck: 0, sink: 0, turn: 0, warp: 0, inside: 0, lens: 1 };
+  const hole = { x: 0.5, y: 0.45, r: 0.15, tilt: 0.16, front: 1, glow: 1, duck: 0, sink: 0, turn: 0, warp: 0, inside: 0, lens: 1, grid: 0 };
   let settled = false;
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   // Holding feeds the hole until it swallows the page. Letting go makes it collapse, then explode.
@@ -146,6 +145,8 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
             spot.y = (ring.top - pin.top + ring.height / 2) / height;
             spot.r = (ring.width / 2 / least) * 1.12;
           }
+          // Or the rim stays at one height, whatever the shape of the screen. Seen from below when negative.
+          if (spot.rim) spot.y = Math.abs(spot.rim) + (Math.sign(spot.rim) * spot.r * least) / height;
           stops.push(spot);
         }
         continue;
@@ -168,8 +169,6 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     const logos = document.querySelector("[data-forge]");
     if (logos && !still) (forge ??= createForge(gl, link, innerWidth < 700 ? 12000 : 20000))?.use(logos);
     forgeAt = still ? null : logos;
-    desk = still ? null : document.querySelector("[data-chores]");
-    if (desk) papers ??= createPapers(gl, link);
     for (const el of textures.keys()) {
       if (!el.isConnected) {
         gl.deleteTexture(textures.get(el).texture);
@@ -517,11 +516,11 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     gl.uniform4f(at("uDuckPull"), dx / len, dy / len, 1 + duck.fall * duck.fall * 4, shown);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    // 4. Papers and sparks
-    if (papers && desk?.scene?.papers.length && collapse < 0.9) {
-      papers.draw(desk.scene.papers, {
-        x: hx, y: hy, w: canvas.width, h: canvas.height, radius, unit, area, swirl, scale, time: clock, px: pointer.sx, py: pointer.sy,
-      });
+    // 4. The net of space, and sparks. Holding the hole tears the net away.
+    const net = still ? 0 : hole.grid * (1 - clamp(fed * 3 + blast, 0, 1));
+    if (net > 0.01 && !nova.lit) {
+      grid ??= createGrid(gl, link) ?? (() => {});
+      grid({ x: hx, y: hy, w: canvas.width, h: canvas.height, unit: Math.max(canvas.width / 30, least * scale * 0.055), wave: ripple.age, show: net * 0.7 });
       gl.bindVertexArray(vao);
     }
     if (forge && forgeAt?.scene?.open > 0 && !nova.lit) {

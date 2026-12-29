@@ -103,8 +103,7 @@ function moveBelt() {
   belt.say.style.opacity = open;
 }
 
-// Manual work that the hole swallows, one job at a time. Each one leaves letter by letter:
-// the picture goes first and the word follows it down like a thread.
+// Manual work that the hole swallows, one line at a time.
 let chores = null;
 
 function measureChores() {
@@ -112,7 +111,7 @@ function measureChores() {
   if (!list || root.matches(".flat, .calm")) {
     for (const copy of document.querySelectorAll("[data-chores] [aria-hidden]")) copy.remove();
     for (const el of document.querySelectorAll("[data-chores] .quiet")) el.classList.remove("quiet");
-    list?.previousElementSibling.removeAttribute("style");
+    for (const el of document.querySelectorAll(".chores [style*=opacity]")) el.style.opacity = el.style.scale = "";
     return (chores = null);
   }
   const pin = list.parentElement;
@@ -121,21 +120,17 @@ function measureChores() {
   chores = { list, pin, section: pin.parentElement, say: list.previousElementSibling, eaten };
   chores.jobs = [...list.children].map((li) => {
     if (!li.querySelector("[aria-hidden]")) split(li);
-    // The picture goes first, then the end of the word that is closest to the hole.
-    const word = [...li.querySelectorAll("i")];
-    const first = li.getBoundingClientRect();
-    if (first.left + first.width / 2 < hole.x * innerWidth) word.reverse();
-    // The icon holds the place of the paper, which is drawn by papers.js.
-    const icon = li.querySelector("svg");
-    const letters = [icon, ...word];
+    const letters = [...li.querySelectorAll("i")];
     for (const el of letters) el.style.transform = el.style.color = el.style.opacity = "";
     return {
       li,
-      at: null,
-      paper: { name: li.dataset.paper, w: +li.style.getPropertyValue("--w"), h: +li.style.getPropertyValue("--h"), wide: icon.getBoundingClientRect().width },
+      go: li.dataset.go,
+      size: parseFloat(getComputedStyle(li).fontSize),
       letters: letters.map((el) => {
         const box = el.getBoundingClientRect();
-        return { el, x: box.left + box.width / 2, y: box.top + box.height / 2 - offset };
+        // A space in front counts as half a letter on the ring.
+        const gap = el.previousElementSibling || el.parentElement === el.closest("[aria-hidden]").firstElementChild ? 0 : 1;
+        return { el, gap, w: box.width, x: box.left + box.width / 2, y: box.top + box.height / 2 - offset };
       }),
     };
   });
@@ -156,66 +151,122 @@ function split(li) {
   li.append(copy);
 }
 
+// How each line leaves. Every rule gets one letter and the hole, in pixels, and answers where the
+// letter is now: [x, y, turn, stretch along, stretch across, heat, opacity].
+const ways = {
+  // Falls straight down to the horizon. The nearest end feels it first and is drawn out.
+  sink(letter, job, u) {
+    const { dx, dy, far } = letter;
+    const p = clamp(u * 1.5 - 0.5 * ((far - job.near) / (job.far - job.near || 1)) - 0.12 * letter.luck);
+    const deep = Math.pow(p, 2.1);
+    const r = far + (hole.px * 0.97 - far) * deep;
+    // Turned so that its feet point at the hole, without going the long way round.
+    const down = Math.atan2(-dy, -dx) - Math.PI / 2;
+    const tip = Math.atan2(Math.sin(down), Math.cos(down));
+    const lean = Math.abs(tip) < 1 ? tip : 0;
+    const k = r / far;
+    const up = Math.abs(dy) > Math.abs(dx);
+    const long = 1 + 2.6 * Math.pow(p, 1.6);
+    const thin = 1 - 0.6 * deep;
+    return [dx * k, dy * k, lean * smooth(p), up ? thin : long, up ? long : thin, smooth(clamp((p - 0.35) / 0.5)), 1 - smooth(clamp((p - 0.8) / 0.2))];
+  },
+  // Seen from far, nothing ever crosses the horizon. It gets slower and redder, and fades there.
+  freeze(letter, job, u) {
+    const { dx, dy, far } = letter;
+    const p = clamp(u * 1.45 - 0.45 * ((far - job.near) / (job.far - job.near || 1)));
+    const near = 1 - Math.exp(-4.2 * Math.pow(p, 1.5));
+    const k = (far + (hole.px * 1.06 - far) * near) / far;
+    const along = Math.abs(dy) > Math.abs(dx);
+    const thin = 1 - 0.72 * near;
+    const long = 1 + 0.35 * near;
+    const red = smooth(clamp(near * 1.3 - 0.2));
+    return [dx * k, dy * k, 0, along ? long : thin, along ? thin : long, red, 1 - smooth(clamp((u - 0.74) / 0.26)), "255 74 38"];
+  },
+  // Rushes away to where the hole is, turning a little. The middle goes first.
+  far(letter, job, u) {
+    const { dx, dy } = letter;
+    const p = clamp(u * 1.35 - 0.35 * Math.abs(letter.place * 2 - 1));
+    const k = 1 - soft(Math.pow(p, 1.25));
+    const turn = 2.6 * Math.pow(p, 2.2);
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    return [(dx * c - dy * s) * k, (dx * s + dy * c) * k, turn, k, k, smooth(clamp((p - 0.45) / 0.45)), 1 - smooth(clamp((p - 0.88) / 0.12))];
+  },
+  // Lies on a circle around the hole, walks along it, and the circle closes.
+  ring(letter, job, u, shown) {
+    const p = clamp(u * 1.25 - 0.25 * (1 - letter.place));
+    const wide = Math.min(innerWidth * 0.42, chores.pin.clientHeight * 0.37);
+    const r = wide * (1.25 - 0.25 * shown) * (1 - Math.pow(p, 2)) + hole.px * Math.pow(p, 2);
+    const angle = -Math.PI / 2 + (letter.arc / wide) + (shown - 1) * 0.9 + u * 0.5 + 5 * Math.pow(p, 2.2);
+    const size = Math.max(0.12, 1 - 0.8 * Math.pow(p, 1.6));
+    return [Math.cos(angle) * r, Math.sin(angle) * r, angle + Math.PI / 2, size * (1 + p), size, smooth(clamp((p - 0.3) / 0.5)), 1 - smooth(clamp((p - 0.86) / 0.14))];
+  },
+  // One behind the other, faster and faster around the hole.
+  chase(letter, job, u) {
+    const { dx, dy, far } = letter;
+    const p = clamp(u * 1.6 - 0.6 * (1 - letter.place));
+    const r = far + (hole.px * 0.95 - far) * Math.pow(p, 1.5);
+    const start = Math.atan2(dy, dx);
+    const spin = -7.5 * Math.pow(p, 1.9);
+    return [Math.cos(start + spin) * r, Math.sin(start + spin) * r, (start - Math.PI / 2) * smooth(clamp(p * 3)) + spin, 1 + 1.3 * p, 1 - 0.45 * p, smooth(clamp((p - 0.2) / 0.45)), smooth(clamp((r / hole.px - 0.98) / 0.3))];
+  },
+};
+
 function moveChores() {
   if (!chores) return;
   if (!chores.list.isConnected) return (chores = null);
   const { section, pin, jobs, say } = chores;
   const vh = pin.clientHeight;
   const t = -section.getBoundingClientRect().top / vh;
-  if (t < -1.2 || t > section.offsetHeight / vh + 0.2) return (chores.list.scene = undefined);
-  const top = pin.getBoundingClientRect().top;
-  const end = pace.first + pace.step * (jobs.length - 1) + pace.last;
-  say.style.opacity = smooth(clamp((t + 0.5) / 0.4)) * (1 - smooth(clamp((t - end + 0.15) / 0.3)));
+  if (t < -1.2 || t > section.offsetHeight / vh + 0.2) return (chores.pull = null);
+  // The question comes first, alone. The camera flies through it.
+  const past = smooth(clamp((t - 0.12) / 0.42));
+  say.style.opacity = smooth(clamp((t + 0.5) / 0.4)) * (1 - smooth(clamp(past * 1.5)));
+  say.style.scale = 1 + past * 0.9;
   const hx = hole.x * innerWidth;
   const hy = hole.y * vh;
-  const rim = hole.r * Math.min(innerWidth, vh);
+  hole.px = hole.r * Math.min(innerWidth, vh);
   let eaten = 0;
   chores.pull = null;
   jobs.forEach((job, i) => {
-    const shown = smooth(clamp((t + 0.55 - i * 0.03) / 0.3));
-    job.li.style.opacity = shown;
-    const u = clamp((t - pace.first - i * pace.step) / pace.last);
+    const from = pace.first + i * pace.step;
+    const u = clamp((t - from - pace.go) / pace.last);
+    const shown = smooth(clamp((t - from + 0.1) / 0.24));
     if (u > 0.85) eaten++;
-    const { letters, paper } = job;
-    const lead = letters[0];
-    Object.assign(paper, { x: lead.x, y: lead.y + top, size: paper.wide / paper.w, go: u, show: shown });
-    // The one that is deepest in, for the sound: how far it is, and on which side of the hole.
-    if (u > 0 && u < 0.95 && !(chores.pull?.u > u)) {
-      const angle = Math.atan2(lead.y - hy, lead.x - hx) + Math.pow(clamp(u * 1.55), 1.8) * 4.4;
-      chores.pull = { u, side: Math.cos(angle) };
-    }
-    if (u === job.at) return;
-    job.at = u;
-    const flip = lead.x < hx;
-    letters.forEach((letter, j) => {
-      if (!j) return;
-      const wait = Math.min(1, 0.4 + j * 0.03);
-      const p = clamp(u * 1.55 - wait * 0.55);
-      const style = letter.el.style;
-      if (p === 0) return (style.transform = style.color = style.opacity = "");
-      // Everyone slides into the path of the first letter.
-      const join = smooth(clamp(p * 1.7)) * 0.85;
-      const dx = letter.x + (lead.x - letter.x) * join - hx;
-      const dy = letter.y + (lead.y - letter.y) * join - hy;
-      const from = Math.hypot(dx, dy);
-      const far = from + (rim * 0.9 - from) * Math.pow(p, 1.7);
-      const spin = Math.pow(p, 1.8) * 4.4;
-      const start = Math.atan2(dy, dx);
-      const angle = start + spin;
-      // The letters turn into the direction they travel, so the sentence stays a thread.
-      const along = start + 1.9 + (flip ? 0 : Math.PI);
-      const turn = along - Math.PI * 2 * Math.round(along / (Math.PI * 2)) + spin;
-      const lean = Math.pow(p, 1.3);
-      const stretch = 1 + lean * 1.6;
-      const thin = 1 - lean * 0.45;
-      style.transform = `translate(${hx + Math.cos(angle) * far - letter.x}px, ${hy + Math.sin(angle) * far - letter.y}px) rotate(${turn * smooth(clamp(p * 2.2))}rad) scale(${stretch}, ${thin})`;
-      const heat = smooth(clamp((p - 0.25) / 0.45));
-      style.color = `rgb(${Math.round(246 + 9 * heat)} ${Math.round(242 - 62 * heat)} ${Math.round(255 - 185 * heat)})`;
-      style.opacity = smooth(clamp((far / rim - 0.98) / 0.35));
+    const on = shown > 0 && u < 1;
+    job.li.style.opacity = on ? shown : 0;
+    if (!on) return;
+    const { letters } = job;
+    const total = letters.reduce((sum, l) => sum + l.w + l.gap * job.size * 0.3, 0);
+    let along = -total / 2;
+    job.near = Infinity;
+    job.far = 0;
+    letters.forEach((l, j) => {
+      l.dx = l.x - hx;
+      l.dy = l.y - hy;
+      l.far = Math.max(1, Math.hypot(l.dx, l.dy));
+      l.place = j / (letters.length - 1);
+      l.luck = (j * 0.618) % 1;
+      along += l.gap * job.size * 0.3;
+      l.arc = along + l.w / 2;
+      along += l.w;
+      job.near = Math.min(job.near, l.far);
+      job.far = Math.max(job.far, l.far);
     });
+    if (u > 0 && u < 0.95) chores.pull = { u, side: job.go === "chase" || job.go === "ring" ? Math.cos(u * u * 7) : clamp((hx - innerWidth / 2) / innerWidth, -1, 1) };
+    const way = ways[job.go];
+    for (const letter of letters) {
+      const style = letter.el.style;
+      if (u === 0 && job.go !== "ring") {
+        style.transform = style.color = style.opacity = "";
+        continue;
+      }
+      const [x, y, turn, long, thin, heat, seen, hot = "255 180 70"] = way(letter, job, u, shown);
+      style.transform = `translate(${hx + x - letter.x}px, ${hy + y - letter.y}px) rotate(${turn}rad) scale(${long}, ${thin})`;
+      style.color = heat ? `color-mix(in srgb, rgb(${hot}) ${Math.round(heat * 100)}%, var(--light))` : "";
+      style.opacity = seen;
+    }
   });
   chores.eaten = eaten;
-  chores.list.scene = { papers: t < end ? jobs.map((job) => job.paper) : [] };
 }
 
 let hole = { x: 0.5, y: 0.2, r: 0.1 };
@@ -229,17 +280,17 @@ function move(now) {
   const t = (scrollY - trip.top) / trip.unit;
   trip.t = t;
 
-  show(lines[0], during(t, -0.55, -0.15, 0.35, 0.85));
+  show(lines[0], during(t, -0.35, 0, 0.45, 0.75));
   lines[0].style.scale = 1 + Math.max(0, t) * 0.3;
-  const deep = during(t, 1.2, 1.5, 2.1, 2.4);
+  const deep = during(t, 0.7, 0.95, 1.4, 1.7);
   show(lines[1], deep);
-  lines[1].style.scale = 0.8 + clamp((t - 1.2) / 1.2) * 0.25;
+  lines[1].style.scale = 0.8 + clamp((t - 0.7) / 1) * 0.25;
 
   // The secret tumbles past on its way through.
-  const far = clamp((t - 1.25) / 1.05);
+  const far = clamp((t - 0.55) / 1.05);
   const near = Math.pow(far, 1.6);
   duck.style.opacity = during(far, 0.15, 0.35, 0.85, 1);
-  show(note, during(t, 1, 1.2, 2.2, 2.45));
+  show(note, during(t, 0.4, 0.6, 1.5, 1.75));
   duck.style.pointerEvents = far > 0.2 && far < 0.95 ? "auto" : "none";
   duck.style.transform = `translate(-50%, -50%) translate(${near * 40}vw, ${-near * 34}svh) rotate(${far * 300}deg) scale(${0.25 + near * 1.1})`;
 

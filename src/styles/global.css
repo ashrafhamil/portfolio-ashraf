@@ -283,19 +283,19 @@ html:not(.live) .hint,
   display: none;
 }
 
-/* Manual work, swallowed one by one. scenes.js moves the letters. */
+/* Manual work, swallowed one line at a time. scenes.js moves the letters. */
 .chores {
   padding: 16svh var(--edge);
 }
 
 .chores h2 {
   max-width: 16ch;
-  font-size: clamp(1.75rem, min(4vw, 7svh), 3.5rem);
+  font-size: clamp(2.125rem, min(6vw, 11svh), 5.5rem);
 }
 
 .chores ul {
   display: grid;
-  gap: 1rem;
+  gap: 0.6rem;
   margin-top: 2.5rem;
   font-weight: 600;
   font-size: clamp(1.0625rem, min(1.75vw, 3.2svh), 1.75rem);
@@ -317,9 +317,7 @@ html:not(.live) .hint,
 
   .chores h2 {
     position: absolute;
-    right: var(--edge);
-    bottom: 5.5svh;
-    left: var(--edge);
+    inset: 62svh var(--edge) auto;
     max-width: none;
     text-align: center;
     text-wrap: balance;
@@ -330,60 +328,35 @@ html:not(.live) .hint,
     inset: 0;
     display: block;
     margin: 0;
-  }
-
-  /* An empty place. The paper itself is drawn on the canvas by papers.js. */
-  .chores svg {
-    --unit: min(0.082vw, 0.148svh);
-    width: calc(var(--w) * var(--unit));
-    height: calc(var(--h) * var(--unit));
-    visibility: hidden;
+    font: 760 clamp(2.125rem, min(6vw, 11svh), 5.5rem) / 1.08 var(--display);
+    letter-spacing: -0.02em;
   }
 
   .chores li {
     position: absolute;
     top: calc(var(--y) * 1%);
     left: calc(var(--x) * 1%);
-    flex-direction: column;
-    gap: 0.6em;
     width: max-content;
-    max-width: 9em;
+    max-width: 11em;
+    opacity: 0;
     text-align: center;
     text-wrap: balance;
     translate: -50% -50%;
   }
 
-  @media (max-height: 520px) {
-    .chores ul {
-      font-size: 0.8125rem;
-    }
+  /* One line around the hole */
+  .chores [data-go="ring"] {
+    font-size: 0.72em;
+    letter-spacing: 0;
   }
 
   @media (max-aspect-ratio: 1) {
     .chores li {
       top: calc(var(--ty) * 1%);
       left: calc(var(--tx) * 1%);
-    }
-
-    .chores ul {
-      font-size: clamp(0.875rem, 2.4vw, 1.75rem);
-    }
-
-    .chores svg {
-      --unit: min(0.19vw, 0.064svh);
+      max-width: 8.5em;
     }
   }
-}
-
-.chores li {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.chores svg {
-  width: 2.4em;
-  height: 2.4em;
 }
 
 .chores :is(.word, i) {

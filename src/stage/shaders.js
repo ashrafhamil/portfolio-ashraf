@@ -557,81 +557,33 @@ void main() {
   outColor = vec4(color, 1.0);
 }`;
 
-// Papers around the hole, see papers.js.
-export const papersVertex = `#version 300 es
+// Space itself, as a net that sinks under the hole, see grid.js.
+export const gridVertex = `#version 300 es
 precision highp float;
-layout(location = 0) in vec2 aAt;
-uniform vec2 uSize, uSpan;
-uniform vec3 uHole, uFall; // x, y, radius - area, swirl, unit
-uniform vec4 uBox, uTurn;
-uniform float uGo;
-out vec2 vAt;
-out vec3 vNormal;
-out vec2 vHole; // towards the hole, in the paper's own directions
-out vec3 vState; // heat, fade, distance to the hole
+layout(location = 0) in vec2 aAt; // on the flat net, the hole in the middle
+uniform vec2 uSize, uHole;
+uniform float uUnit, uWave;
+out float vLight;
 
 void main() {
-  vAt = aAt;
-  vec2 q = vec2(aAt.x * 2.0 - 1.0, 1.0 - aAt.y * 2.0);
-  float bend = uTurn.w;
-  vec3 p = vec3(q * uBox.zw, bend * (q.y * q.y - 0.4) * uBox.z);
-  vec3 n = normalize(vec3(0.0, -2.0 * bend * q.y * uBox.z / uBox.w, 1.0));
-  vec3 sideX = vec3(1.0, 0.0, 0.0), sideY = vec3(0.0, 1.0, 0.0);
-  float c = cos(uTurn.x), s = sin(uTurn.x);
-  mat3 m = mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c);
-  c = cos(uTurn.y); s = sin(uTurn.y);
-  m = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c) * m;
-  c = cos(uTurn.z); s = sin(uTurn.z);
-  m = mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0) * m;
-  p = m * p;
-  vNormal = m * n;
-  p.xy /= 1.0 - p.z / (5.0 * max(uBox.z, uBox.w));
-
-  vec2 d = uBox.xy + p.xy - uHole.xy;
-  float far = max(length(d), 1.0);
-  vec2 dir = -d / far;
-  vHole = vec2(dot(dir, (m * sideX).xy), dot(dir, (m * sideY).xy));
-
-  // The edge nearest to the hole feels it first, the rest is drawn out behind it.
-  float wait = clamp((far - uSpan.x) / (uSpan.y - uSpan.x), 0.0, 1.0);
-  float k = clamp(uGo * 1.55 - wait * 0.4, 0.0, 1.0);
-  float r = mix(far, uHole.z * 0.9, pow(k, 1.7));
-  float angle = atan(d.y, d.x) - pow(k, 1.8) * 4.4;
-  // Holding the hole pulls everything, by the same rule as dragWords() in main.js.
-  float now = sqrt(max(r * r - uFall.x * uFall.z * uFall.z, 0.0));
-  angle -= uFall.y / (0.6 + now / uFall.z);
-  vec2 at = uHole.xy + vec2(cos(angle), sin(angle)) * now;
-  float heat = max(smoothstep(0.2, 0.75, k), uFall.x > 0.0 ? 1.0 - smoothstep(1.2, 3.2, now / uHole.z) : 0.0);
-  vState = vec3(heat, smoothstep(0.95, 1.4, now / uHole.z), now / uHole.z);
+  float r = length(aAt);
+  float well = 5.2 / sqrt(r * r * 0.32 + 0.9);
+  // Every line that falls in shakes the net.
+  float front = uWave * 15.0;
+  float wave = exp(-uWave * 1.5) * 0.75 * sin((r - front) * 1.5) * exp(-pow((r - front) * 0.3, 2.0));
+  float tall = 5.2 / sqrt(0.9) - well + wave;
+  float far = 1.0 + (aAt.y + 1.0) * 0.032; // further back is smaller
+  vec2 p = vec2(aAt.x, aAt.y * 0.36 + (tall - 0.9) * 0.9) / max(far, 0.25);
+  vec2 at = uHole + p * uUnit;
+  vLight = smoothstep(0.7, 2.6, r) * (1.0 - smoothstep(9.0, 24.0, r)) + abs(wave) * 0.8;
   gl_Position = vec4(at / uSize * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-export const papersFragment = `#version 300 es
+export const gridFragment = `#version 300 es
 precision highp float;
-in vec2 vAt;
-in vec3 vNormal;
-in vec2 vHole;
-in vec3 vState;
-uniform sampler2D uArt;
-uniform vec2 uTexel;
+in float vLight;
 uniform float uShow;
 out vec4 color;
-
 void main() {
-  vec4 art = texture(uArt, vAt);
-  vec3 n = normalize(vNormal);
-  vec2 toHole = vHole / max(length(vHole), 0.001);
-  // The disk is a warm lamp beside the paper, a little in front of it.
-  float lamp = max(dot(n, normalize(vec3(toHole, 1.15))), 0.0);
-  float across = dot((vAt - 0.5) * vec2(1.0, -1.0), toHole) + 0.5;
-  float near = 0.5 + 0.62 * smoothstep(-0.1, 1.0, across);
-  vec3 lit = art.rgb * (vec3(0.15, 0.14, 0.24) + vec3(1.06, 0.98, 0.87) * lamp * near);
-  // Light catches the edge that faces the hole.
-  float edge = art.a - texture(uArt, vAt + toHole * vec2(1.0, -1.0) * uTexel * 5.0).a;
-  lit += vec3(1.5, 0.72, 0.24) * max(edge, 0.0) * art.a;
-  float light = dot(art.rgb, vec3(0.3, 0.55, 0.15));
-  vec3 hot = mix(vec3(1.0, 0.34, 0.08), vec3(1.5, 1.05, 0.55), light) * (0.35 + light);
-  lit = mix(lit, hot * art.a, vState.x * 0.85);
-  float show = uShow * vState.y;
-  color = vec4(lit, art.a) * show;
+  color = vec4(mix(vec3(0.45, 0.32, 0.95), vec3(1.0, 0.72, 0.42), clamp(vLight - 0.75, 0.0, 1.0)) * vLight * uShow, 1.0);
 }`;
