@@ -82,7 +82,6 @@ async function boot() {
   const plain = matchMedia("(forced-colors: active)").matches;
   try {
     stage = plain ? null : createStage(canvas, {
-    duckSrc: canvas.dataset.duck,
     still,
     onLost: () => {
       stage = null;

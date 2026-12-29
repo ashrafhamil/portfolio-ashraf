@@ -301,6 +301,7 @@ uniform vec2 uTurn[${LAYERS}]; // cos, sin
 uniform vec2 uBall[${LAYERS}]; // how round, light from behind us
 uniform vec4 uDuckAt; // centre, size, in front
 uniform vec4 uDuckPull; // direction to the hole, stretch, opacity
+uniform float uDuckFit; // how much of its picture is used
 uniform vec3 uRipple; // radius, width, strength
 // Holding the hole. These use uUnit, the resting radius, so they survive the collapse.
 uniform float uUnit, uRoll, uShade;
@@ -395,11 +396,7 @@ vec4 duck(vec2 at) {
   d = along * d.x + across * d.y;
   vec2 uv = d / uDuckAt.z + 0.5;
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0.0);
-  vec4 c = textureLod(uDuck, vec2(uv.x, 1.0 - uv.y), 1.0) * uDuckPull.w;
-  // A small moon, lit by the disk on the side that faces the hole.
-  float lit = smoothstep(-0.8, 0.75, -dot(uv - 0.5, along) * 2.0);
-  c.rgb *= mix(vec3(0.16, 0.11, 0.2), vec3(1.0, 0.9, 0.76), lit);
-  return c;
+  return textureLod(uDuck, uv * uDuckFit, 0.0) * uDuckPull.w;
 }
 
 // Everything slides towards the hole and is gone once it gets there.
@@ -586,4 +583,102 @@ uniform float uShow;
 out vec4 color;
 void main() {
   color = vec4(mix(vec3(0.45, 0.32, 0.95), vec3(1.0, 0.72, 0.42), clamp(vLight - 0.75, 0.0, 1.0)) * vLight * uShow, 1.0);
+}`;
+
+
+// The duck from the 2020 site, as a real solid: black glass that mirrors the disk, or the tunnel.
+export const duckFragment = `#version 300 es
+precision highp float;
+uniform float uSide, uTime, uTunnel, uAwake;
+uniform mat3 uPose; // from the eye to the duck
+uniform vec3 uLight; // where the hole is, seen from the duck
+uniform vec2 uPlane; // which way the disk runs on the screen
+out vec4 outColor;
+
+float ball(vec3 p, vec3 r) {
+  float k = length(p / r);
+  return k * (k - 1.0) / max(length(p / (r * r)), 0.001);
+}
+float stick(vec3 p, vec3 a, vec3 b, float ra, float rb) {
+  vec3 d = b - a;
+  float h = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0);
+  return length(p - a - d * h) - mix(ra, rb, h);
+}
+float blend(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / k;
+  return min(a, b) - h * h * k * 0.25;
+}
+
+float glass(vec3 p) {
+  vec3 m = vec3(p.xy, abs(p.z));
+  float d = ball(p - vec3(0.1, -0.16, 0.0), vec3(0.42, 0.29, 0.28));
+  d = blend(d, stick(p, vec3(0.28, -0.08, 0.0), vec3(0.66, 0.2, 0.0), 0.19, 0.025), 0.16);
+  d = blend(d, stick(p, vec3(-0.25, -0.12, 0.0), vec3(-0.28, 0.48, 0.0), 0.17, 0.155), 0.14);
+  d = blend(d, ball(m - vec3(0.2, -0.1, 0.235), vec3(0.29, 0.14, 0.06)), 0.09);
+  return min(d, stick(m, vec3(0.08, -0.38, 0.1), vec3(0.08, -0.6, 0.1), 0.035, 0.03));
+}
+float ember(vec3 p) {
+  vec3 m = vec3(p.xy, abs(p.z));
+  float bill = ball(p - vec3(-0.48, 0.42 + (p.x + 0.48) * 0.12, 0.0), vec3(0.17, 0.05, 0.11));
+  return min(bill, ball(m - vec3(0.03, -0.61, 0.11), vec3(0.14, 0.032, 0.085)));
+}
+float eyes(vec3 p) {
+  return ball(vec3(p.xy, abs(p.z)) - vec3(-0.33, 0.51, 0.122), vec3(0.047, 0.047, 0.04));
+}
+float solid(vec3 p) {
+  return min(glass(p), min(ember(p), eyes(p)));
+}
+
+// What a mirror sees out here: the disk as a bright band around the hole, or walls rushing by.
+vec3 around(vec3 d) {
+  float to = dot(d, uLight);
+  float off = dot(d, normalize(cross(uLight, vec3(uPlane, 0.0)) + vec3(0.0, 0.001, 0.0)));
+  float band = exp(-off * off * 60.0) * smoothstep(-0.5, 0.75, to);
+  float halo = exp(-pow((to - 0.86) * 11.0, 2.0));
+  vec3 disk = vec3(1.0, 0.68, 0.34) * (band * 1.5 + halo * 1.3) + vec3(0.8, 0.2, 0.3) * exp(-off * off * 7.0) * smoothstep(-0.9, 0.8, to) * 0.35;
+  float a = atan(d.y, d.x);
+  float run = d.z * 5.0 + uTime * 3.0;
+  float streak = pow(0.5 + 0.5 * sin(a * 7.0 + sin(run) * 1.3), 5.0) * (0.45 + 0.55 * sin(run * 1.7 + a * 2.0));
+  vec3 wall = mix(vec3(0.42, 0.2, 1.0), vec3(1.0, 0.42, 0.3), 0.5 + 0.5 * sin(a * 2.0 + uTime * 0.6));
+  wall = wall * (0.12 + max(streak, 0.0) * 1.5) * (1.0 - to * to * 0.4) + vec3(1.0, 0.82, 0.6) * pow(max(to, 0.0), 24.0) * 2.2;
+  return mix(disk + vec3(0.05, 0.035, 0.11), wall, uTunnel);
+}
+
+void main() {
+  vec2 q = (gl_FragCoord.xy / uSide * 2.0 - 1.0) * 0.88;
+  if (length(q) > 0.88) { outColor = vec4(0.0); return; }
+  vec3 eye = vec3(0.0, 0.0, 4.2);
+  vec3 ray = normalize(vec3(q, 0.0) - eye);
+  vec3 o = uPose * eye, w = uPose * ray;
+  float t = 3.2, near = 1.0, best = 3.2, d;
+  for (int i = 0; i < 56; i++) {
+    d = solid(o + w * t);
+    if (d < near) { near = d; best = t; }
+    if (d < 0.0012 || t > 5.2) break;
+    t += d * 0.9;
+  }
+  float edge = 1.76 / uSide;
+  float cover = 1.0 - smoothstep(0.0, edge * 1.4, near - 0.0012);
+  if (cover <= 0.0) { outColor = vec4(0.0); return; }
+  vec3 p = o + w * best;
+  vec2 e = vec2(0.004, -0.004);
+  vec3 n = normalize(e.xyy * solid(p + e.xyy) + e.yyx * solid(p + e.yyx) + e.yxy * solid(p + e.yxy) + e.xxx * solid(p + e.xxx));
+  n = normalize(n * uPose); // back to the eye's side
+  float g = glass(p), b = ember(p), y = eyes(p);
+  float face = clamp(-dot(n, ray), 0.0, 1.0);
+  float rim = pow(1.0 - face, 3.0);
+  vec3 see = around(reflect(ray, n));
+  float lit = max(dot(n, uLight) * 0.75 + 0.25, 0.0);
+  vec3 warm = mix(vec3(1.0, 0.72, 0.44), vec3(1.0, 0.62, 0.62), uTunnel);
+  vec3 cool = vec3(0.4, 0.28, 0.95);
+  // The side that faces the hole glows like hot metal, the rest is only an outline of night.
+  float hot = smoothstep(-0.15, 0.9, dot(n, uLight));
+  vec3 c = vec3(0.012, 0.009, 0.02) + see * (0.42 + 0.75 * rim) + warm * hot * (0.2 + rim * 2.6) * vec3(1.0, 0.85, 0.7)
+    + mix(cool, vec3(0.95, 0.3, 0.4), 0.25) * rim * 0.4;
+  vec3 beak = vec3(1.0, 0.3, 0.06) * (0.42 + lit * 1.1) + see * (0.15 + rim * 0.6);
+  c = mix(c, beak, smoothstep(-0.006, 0.006, g - b));
+  c = mix(c, vec3(1.0, 0.93, 0.82) * (1.3 + uAwake), smoothstep(-0.004, 0.008, min(g, b) - y));
+  c *= 1.0 + uAwake * 0.35;
+  c = 1.0 - exp(-c * 1.35);
+  outColor = vec4(c * cover, cover);
 }`;

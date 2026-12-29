@@ -4,7 +4,6 @@ import Base from "../layouts/Base.astro";
 import Work from "../components/Work.astro";
 import Finale from "../components/Finale.astro";
 import ashraf from "../assets/ashraf-lit.png";
-import duck from "../assets/duck.png";
 import { path, sides, times } from "../data/trip.js";
 import { chores, done, path as feeding } from "../data/chores.js";
 import { site } from "../data/site.js";
@@ -82,9 +81,7 @@ const schema = {
         <p class="line">Anda fokus pada bisnes.</p>
       </div>
 
-      <button class="secret" type="button" data-secret aria-label="Itik" tabindex="-1">
-        <Image src={duck} alt="" width={160} />
-      </button>
+      <button class="secret" type="button" data-secret aria-label="Itik" tabindex="-1"></button>
       <p class="secret-note" role="status">
         <span>Anda jumpa itik saya. Dia dari website saya tahun 2020. <a href="/v1/" data-astro-reload>Tengok dunia lama dia</a></span>
       </p>

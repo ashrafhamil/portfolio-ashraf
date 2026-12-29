@@ -594,29 +594,19 @@ html:not(.live) .hint,
     width: min(48vw, 62svh);
   }
 
+  /* The canvas draws the duck. This is only where it can be pressed. */
   .secret {
     position: absolute;
-    top: 50%;
-    left: 50%;
+    top: 0;
+    left: 0;
     display: block;
-    width: 110px;
+    width: 100px;
+    height: 100px;
     padding: 0;
     border: 0;
     border-radius: 50%;
     background: none;
-    opacity: 0;
     cursor: pointer;
-  }
-
-  .secret img {
-    border-radius: 50%;
-    filter: brightness(0.55);
-    transition: filter 0.3s;
-  }
-
-  .secret:hover img,
-  .found .secret img {
-    filter: none;
   }
 
   .found .secret-note {

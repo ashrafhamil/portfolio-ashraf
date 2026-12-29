@@ -286,13 +286,19 @@ function move(now) {
   show(lines[1], deep);
   lines[1].style.scale = 0.8 + clamp((t - 0.7) / 1) * 0.25;
 
-  // The secret tumbles past on its way through.
+  // The secret tumbles past on its way through: out of the light at the far end, around the wall
+  // and past us. The canvas draws it, see paintDuck() in stage.js. The button only follows.
   const far = clamp((t - 0.55) / 1.05);
-  const near = Math.pow(far, 1.6);
-  duck.style.opacity = during(far, 0.15, 0.35, 0.85, 1);
+  const near = Math.pow(far, 1.9);
+  const angle = 3.9 - far * 4.5;
+  const x = innerWidth / 2 + Math.cos(angle) * near * innerWidth * 0.58;
+  const y = trip.unit / 2 + Math.sin(angle) * near * trip.unit * 0.6;
+  const size = Math.min(innerWidth, trip.unit) * (0.08 + near * 0.72);
+  const seen = during(far, 0.08, 0.25, 0.96, 1);
+  duck.scene = { x, y, size, far, show: seen, pull: 1 + near * 0.12, awake: trip.el.classList.contains("found") || duck.matches(":hover") };
   show(note, during(t, 0.4, 0.6, 1.5, 1.75));
-  duck.style.pointerEvents = far > 0.2 && far < 0.95 ? "auto" : "none";
-  duck.style.transform = `translate(-50%, -50%) translate(${near * 40}vw, ${-near * 34}svh) rotate(${far * 300}deg) scale(${0.25 + near * 1.1})`;
+  duck.style.pointerEvents = seen > 0.4 ? "auto" : "none";
+  duck.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${Math.max(48, size * 0.8) / 100})`;
 
   // Slingshot. The project in front whips around the hole. Right behind it, the hole bends its
   // light into a ring, and out of that ring swings the next project. On the way it is a drop:

@@ -3,7 +3,6 @@ import "@fontsource-variable/mona-sans/wght.css";
 import "../styles/global.css";
 import { ClientRouter } from "astro:transitions";
 import display from "../assets/fonts/ashraf-display.woff2?url";
-import duck from "../assets/duck.png";
 import { site, waLink } from "../data/site.js";
 
 const {
@@ -69,7 +68,7 @@ const ogImage = new URL(image ?? "/og-image.jpg", Astro.site).href;
   <body>
     <a class="skip" href="#isi">Terus ke isi</a>
     <div class="sky" aria-hidden="true" transition:persist="sky">
-      <canvas id="stage" data-duck={duck.src}></canvas>
+      <canvas id="stage"></canvas>
     </div>
     <header class="ui">
       {home ? <span /> : <a class="ui-home" href="/">Ashraf Hamil</a>}

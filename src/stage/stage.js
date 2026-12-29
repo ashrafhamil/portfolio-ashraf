@@ -1,4 +1,4 @@
-import { quadVertex, gasFragment, traceFragment, diskFragment, bloomFragment, viewFragment, LAYERS } from "./shaders.js";
+import { quadVertex, gasFragment, traceFragment, diskFragment, bloomFragment, viewFragment, duckFragment, LAYERS } from "./shaders.js";
 import { createForge } from "./forge.js";
 import { createGrid } from "./grid.js";
 
@@ -22,7 +22,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (t) => t * t * (3 - 2 * t);
 
-export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = () => {} }) {
+export function createStage(canvas, { still = false, onLost, onEvent = () => {} }) {
   const gl = canvas.getContext("webgl2", {
     alpha: false,
     antialias: false,
@@ -41,6 +41,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     disk: link(gl, quadVertex, diskFragment),
     bloom: link(gl, quadVertex, bloomFragment),
     view: link(gl, quadVertex, viewFragment),
+    duck: link(gl, quadVertex, duckFragment),
   };
   if (Object.values(programs).some((p) => !p)) return null;
 
@@ -52,8 +53,8 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   const targets = {};
   const textures = new Map();
   const blank = solidTexture(gl);
-  let duckTexture = blank;
-  if (duckSrc) loadImage(duckSrc).then((img) => (duckTexture = upload(gl, img)));
+  const duckSide = 512;
+  targets.duck = target(gl, duckSide, duckSide);
 
   let level = 1;
   const first = level;
@@ -75,6 +76,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   let forge = null;
   let forgeAt = null;
   let grid = null;
+  let secret = null;
   let dead = false;
   let built = "";
 
@@ -166,6 +168,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     }
     stops.sort((a, b) => a.at - b.at);
     lensed = [...document.querySelectorAll("[data-lens]")];
+    secret = still ? null : document.querySelector("[data-secret]");
     const logos = document.querySelector("[data-forge]");
     if (logos && !still) (forge ??= createForge(gl, link, innerWidth < 700 ? 12000 : 20000))?.use(logos);
     forgeAt = still ? null : logos;
@@ -333,7 +336,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     flown += dt * 0.5 + clamp((window.scrollY - scrolled) / height, -0.3, 0.3) * 2.4;
     scrolled = window.scrollY;
     settled = true;
-    if (still) duck.orbit = height > width ? 3.1 : 2.1;
+    if (still) duck.orbit = 2.1;
     const drag = 1 - Math.exp(-dt * 3);
     pointer.sx = mix(pointer.sx, pointer.x, drag);
     pointer.sy = mix(pointer.sy, pointer.y, drag);
@@ -362,7 +365,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
       }
     } else {
       duck.angle += dt * 0.32;
-      duck.orbit = mix(duck.orbit, height > width ? 3.1 : 2.1, 1 - Math.exp(-dt * 0.9));
+      duck.orbit = mix(duck.orbit, 2.1, 1 - Math.exp(-dt * 0.9));
     }
   }
 
@@ -432,6 +435,8 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     blur(targets.nearB, targets.farA, 1, 0);
     blur(targets.farA, targets.farB, 0, 1);
 
+    const floating = paintDuck({ hx, hy, radius, roll, shown: (1 - collapse) * open });
+
     // 3. Everything behind, bent. New textures are made here, before any are bound.
     const layers = visibleLayers();
     const p = programs.view;
@@ -449,7 +454,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     bind("uDisk", 0, disk.texture);
     bind("uBloomNear", 1, targets.nearB.texture);
     bind("uBloomFar", 2, targets.farB.texture);
-    bind("uDuck", 3, duckTexture);
+    bind("uDuck", 3, targets.duck.texture);
 
     const rects = new Float32Array(LAYERS * 4);
     const info = new Float32Array(LAYERS * 2);
@@ -492,28 +497,9 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     const live = age < 2.2 && !still;
     gl.uniform3f(at("uRipple"), 0.6 + age * ripple.speed, 0.5 + age * (ripple.speed > 7 ? 1.6 : 0.5), live ? ripple.strength * Math.exp(-age * 1.9) : 0);
 
-    const wide = duck.orbit * radius;
-    // Side by side words: orbit over the poles, through the gap. Stacked words: orbit around the waist.
-    const s = Math.sin(duck.angle);
-    const c = Math.cos(duck.angle);
-    const upright = height <= width;
-    const lx = upright ? c * wide * 0.3 : c * wide;
-    const ly = upright ? s * wide : -s * wide * 0.3;
-    const toward = upright ? c : s;
-    const front = toward > 0;
-    const cr = Math.cos(-ROLL);
-    const sr = Math.sin(-ROLL);
-    const dx = lx * cr - ly * sr;
-    const dy = lx * sr + ly * cr;
-    const depth = 1 + toward * 0.22;
-    const size = clamp(radius * 0.36, 26 * scale, 74 * scale) * depth * (1 - duck.fall * 0.55);
-    const len = Math.hypot(dx, dy) || 1;
-    const shown = duck.wait > 0 ? 0 : (1 - collapse) * open * clamp(hole.duck * 2 - 1, 0, 1);
-    duck.x = (hx + dx) / scale;
-    duck.y = height - (hy + dy) / scale;
-    duck.size = shown > 0.5 ? size / scale : 0;
-    gl.uniform4f(at("uDuckAt"), hx + dx, hy + dy, size, front ? 1 : 0);
-    gl.uniform4f(at("uDuckPull"), dx / len, dy / len, 1 + duck.fall * duck.fall * 4, shown);
+    gl.uniform4f(at("uDuckAt"), floating.x, floating.y, floating.size, floating.front);
+    gl.uniform4f(at("uDuckPull"), floating.ax, floating.ay, floating.pull, floating.shown);
+    set1("uDuckFit", floating.side / duckSide);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // 4. The net of space, and sparks. Holding the hole tears the net away.
@@ -530,6 +516,71 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
       });
       gl.bindVertexArray(vao);
     }
+  }
+
+  // The duck orbits the hole under the name, and tumbles through the tunnel (placed by scenes.js).
+  // It is traced into a picture of its own, only as large as it is on the screen.
+  function paintDuck({ hx, hy, radius, roll, shown }) {
+    const way = secret?.scene;
+    let v;
+    duck.size = 0;
+    if (way?.show > 0) {
+      const x = way.x * scale;
+      const y = canvas.height - way.y * scale;
+      const dx = x - canvas.width / 2;
+      const dy = y - canvas.height / 2;
+      const len = Math.hypot(dx, dy) || 1;
+      v = {
+        x, y, size: way.size * scale, front: 1, ax: dx / len, ay: dy / len, pull: way.pull, shown: way.show,
+        light: [-dx / len, -dy / len, -0.75],
+        turn: [way.far * 5.2 + clock * 0.35, Math.sin(way.far * 5 + clock * 0.5) * 0.6, way.far * 4.4 - 1.2 + clock * 0.12],
+        tunnel: clamp(hole.warp, 0, 1), awake: way.awake ? 1 : 0,
+      };
+    } else {
+      const wide = duck.orbit * radius;
+      // Side by side words: orbit over the poles, through the gap. Stacked words: orbit around the waist.
+      const s = Math.sin(duck.angle);
+      const c = Math.cos(duck.angle);
+      const upright = height <= width;
+      const lx = upright ? c * wide * 0.3 : c * wide;
+      const ly = upright ? s * wide : -s * wide * 0.3;
+      const toward = upright ? c : s;
+      const cr = Math.cos(-ROLL);
+      const sr = Math.sin(-ROLL);
+      const dx = lx * cr - ly * sr;
+      const dy = lx * sr + ly * cr;
+      const len = Math.hypot(dx, dy) || 1;
+      const size = clamp(radius * 0.72, 58 * scale, 136 * scale) * (1 + toward * 0.25) * (1 - duck.fall * 0.55);
+      shown *= duck.wait > 0 ? 0 : clamp(hole.duck * 2 - 1, 0, 1);
+      duck.x = (hx + dx) / scale;
+      duck.y = height - (hy + dy) / scale;
+      if (shown > 0.5) duck.size = size / scale;
+      v = {
+        x: hx + dx, y: hy + dy, size, front: toward > 0 ? 1 : 0, ax: dx / len, ay: dy / len, pull: 1 + duck.fall * duck.fall * 4, shown,
+        light: [-dx / len, -dy / len, -toward * 0.55],
+        turn: [0.5 + clock * 0.45, 0.22 * Math.sin(clock * 0.37), 0.28 * Math.sin(clock * 0.29) + duck.fall * 7],
+        tunnel: 0, awake: 0,
+      };
+    }
+    v.side = Math.ceil(clamp(v.size, 16, duckSide - 1));
+    if (v.shown <= 0) return v;
+    begin(programs.duck, { ...targets.duck, w: v.side, h: v.side });
+    const [yaw, pitch, bank] = v.turn;
+    const [cy, sy, cp, sp, cb, sb] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch), Math.cos(bank), Math.sin(bank)];
+    gl.uniformMatrix3fv(at("uPose"), false, [
+      cb * cy - sb * sp * sy, -sb * cp, cb * sy + sb * sp * cy,
+      sb * cy + cb * sp * sy, cb * cp, sb * sy - cb * sp * cy,
+      -cp * sy, sp, cp * cy,
+    ]);
+    const far = Math.hypot(...v.light);
+    gl.uniform3f(at("uLight"), ...v.light.map((n) => n / far));
+    set2("uPlane", Math.cos(roll), Math.sin(roll));
+    set1("uSide", v.side);
+    set1("uTime", clock);
+    set1("uTunnel", v.tunnel);
+    set1("uAwake", v.awake);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return v;
   }
 
   let current = null;
@@ -784,15 +835,6 @@ function solidTexture(gl) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   sampling(gl, gl.LINEAR);
   return texture;
-}
-
-function loadImage(src) {
-  return new Promise((done, fail) => {
-    const img = new Image();
-    img.onload = () => done(img);
-    img.onerror = fail;
-    img.src = src;
-  });
 }
 
 function drawText(el, dpr) {
