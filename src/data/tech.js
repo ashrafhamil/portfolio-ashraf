@@ -43,8 +43,8 @@ export const groups = [
   },
 ];
 
-// The ones the black hole on the homepage plays with. Small screens only show the first twelve.
-export const orbit = ["AWS", "Laravel", "GitLab", "Docker", "Next.js", "Bitbucket", "Cloudflare", "MySQL", "GitHub", "PostgreSQL", "React", "Vercel", "Redis", "Node.js", "Supabase", "Nginx", "TypeScript", "Firebase", "PHP", "Vue"];
+// The ones the black hole on the homepage builds out of sparks, in this order. Shapes that read well without colour.
+export const orbit = ["AWS", "Laravel", "GitHub", "Docker", "Next.js", "Bitbucket", "Cloudflare", "MySQL", "GitLab", "PostgreSQL", "React", "Vercel", "Redis", "Node.js", "Supabase", "Nginx", "TypeScript", "Firebase", "PHP", "Vue"];
 
 const files = import.meta.glob("../assets/tech/*.svg", { eager: true, query: "?url", import: "default" });
 export const logo = (name) => {

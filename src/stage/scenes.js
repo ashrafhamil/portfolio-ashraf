@@ -81,85 +81,24 @@ function reset() {
   trip = null;
 }
 
-// Logos the hole on the homepage plays with. Each one is thrown out of the hole, circles it,
-// then falls back in and gets stretched on the way. All follow one spiral, evenly spaced, so they
-// never cover each other and one always goes in while another comes out.
-const LAP = 24; // seconds from out to in
+// The logos in the hole, see forge.js. They only show while their section is pinned.
 let belt = null;
-let spin = 0;
-let before = 0;
 
 function measureBelt() {
-  const el = document.querySelector(".orbit");
-  const items = el ? [...el.children] : [];
-  if (!el || root.matches(".flat, .calm")) {
-    for (const styled of document.querySelectorAll(".tech [style]")) styled.removeAttribute("style");
-    belt = null;
-    return;
-  }
-  const shown = items.filter((li) => li.offsetWidth);
-  belt = {
-    el,
-    section: el.closest("section"),
-    say: el.nextElementSibling,
-    items: shown.map((li, i) => ({
-      li,
-      body: li.firstElementChild,
-      label: li.querySelector("b"),
-      half: li.offsetWidth / 2,
-      late: i / shown.length,
-    })),
-  };
+  const el = document.querySelector("[data-forge]");
+  belt = el && !root.matches(".flat, .calm") ? { el, section: el.closest("section"), say: el.nextElementSibling } : null;
+  if (el && !belt) for (const styled of document.querySelectorAll(".tech [style]")) styled.removeAttribute("style");
 }
 
 function moveBelt() {
-  const now = performance.now();
-  // Stands still while the hole is eating the page, so main.js can drag the logos.
-  if (!root.classList.contains("blast")) spin += Math.min(50, now - before) / 1000;
-  before = now;
   if (!belt?.el.isConnected) return (belt = null);
   const box = belt.section.getBoundingClientRect();
-  const vw = innerWidth;
   const vh = belt.el.clientHeight;
-  if (box.top > vh || box.bottom < 0) return;
-  // All of them come out on the way in, and fall back in on the way out.
   const t = -box.top / vh;
   const last = box.height / vh - 1;
-  const open = smooth(clamp((t + 0.45) / 0.5)) * (1 - smooth(clamp((t - last + 0.12) / 0.42)));
-  belt.say.style.opacity = 1 - smooth(clamp((t - last - 0.02) / 0.25));
-  const wide = vw > vh;
-  const rim = hole.r * Math.min(vw, vh);
-  const top = belt.el.getBoundingClientRect().top;
-  const roll = (hole.turn ?? 0) + Math.PI;
-  const rx = wide ? Math.min(vw * 0.42, vh * 0.86) : vw * 0.4;
-  const ry = wide ? vh * 0.33 : vh * 0.29;
-  for (const { li, body, label, half, late } of belt.items) {
-    const life = (spin / LAP + late) % 1;
-    const out = 1 - Math.pow(1 - clamp(life / 0.1), 2.5);
-    const u = clamp((life - 0.08) / 0.92);
-    const fall = clamp((u - 0.72) / 0.28);
-    const far = out * Math.pow(1 - u, 0.55) * open;
-    const angle = spin * 0.04 - (1 - out) * 1.1 + Math.PI * 2 * (0.95 * u + 0.8 * Math.pow(u, 2.5)) + (1 - open) * 3;
-    const front = (1 + Math.sin(angle)) / 2; // 0 behind the hole, 1 closest to us
-    const ex = Math.cos(angle) * rx * far;
-    const ey = Math.sin(angle) * ry * far;
-    const room = Math.max(0, vw / 2 - half - 6);
-    const x = clamp(ex * Math.cos(roll) - ey * Math.sin(roll), -room, room);
-    const y = ex * Math.sin(roll) + ey * Math.cos(roll);
-    const near = Math.hypot(x, y) / rim;
-    // Tides: longer towards the hole, thinner across. Only on the way in and right after coming out.
-    const tide = (fall > 0 ? 1 : 1 - out) * (1 - smooth(clamp((near - 0.85) / 1.1)));
-    const long = 1 + tide * 1.6;
-    const size = (0.62 + 0.45 * front) * (0.25 + 0.75 * smooth(clamp((near - 0.35) / 1.5)));
-    const to = Math.atan2(y, x);
-    // Gone once it is inside, and hidden while it passes behind the hole.
-    const alive = smooth(clamp((near - 0.3) / 0.45));
-    const clear = front > 0.5 ? 1 : smooth(clamp((near - 1.15) / 0.5));
-    li.style.translate = `calc(${hole.x * vw + x}px - 50%) calc(${hole.y * innerHeight - top + y}px - 50%)`;
-    li.style.opacity = clamp(open * 2) * alive * clear * (0.5 + 0.5 * front);
-    body.style.transform = `rotate(${to}rad) scale(${size * long}, ${size / Math.sqrt(long)}) rotate(${-to}rad)`;
-    label.style.opacity = clamp(out * 5 - 4) * (1 - clamp(tide * 3));
-  }
+  const open = smooth(clamp((t + 0.3) / 0.25)) * (1 - smooth(clamp((t - last - 0.02) / 0.25)));
+  belt.el.scene = { open };
+  belt.say.style.opacity = open;
 }
 
 let hole = { x: 0.5, y: 0.2, r: 0.1 };

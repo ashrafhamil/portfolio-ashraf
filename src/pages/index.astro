@@ -104,15 +104,12 @@ const schema = {
     </ul>
   </section>
 
-  <section class="tech" id="tech" data-path='[{"p":0,"x":0.5,"y":0.42,"r":0.13,"tilt":0.2,"turn":-3.35,"tall":{"y":0.4,"r":0.13}},{"p":1,"x":0.5,"y":0.42,"r":0.13,"tilt":0.2,"turn":-3.05,"tall":{"y":0.4,"r":0.13}}]'>
+  <section class="tech" id="tech" data-path='[{"p":0,"x":0.5,"y":0.48,"r":0.25,"tilt":1.2,"glow":0.4,"turn":-3.35,"tall":{"y":0.45,"r":0.33}},{"p":1.3,"x":0.5,"y":0.48,"r":0.25,"tilt":1.2,"glow":0.4,"turn":-3.35,"tall":{"y":0.45,"r":0.33}}]'>
     <div class="tech-in">
-      <ul class="orbit">
-        {orbit.map((name, i) => <li class:list={{ big: i > 11 }}><span><img src={logo(name)} alt="" width="48" height="48" /><b>{name}</b></span></li>)}
+      <ul class="logos" data-forge>
+        {orbit.map((name) => <li><img src={logo(name)} alt={name} title={name} width="48" height="48" /></li>)}
       </ul>
-      <div class="tech-say">
-        <h2>Tech stack</h2>
-        <p>Dari database sampai ke cloud. <a href="/tech/">Lihat semua</a></p>
-      </div>
+      <h2><a href="/tech/">Tech stack</a></h2>
     </div>
   </section>
 

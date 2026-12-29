@@ -712,9 +712,9 @@ html:not(.live) .hint,
   color: var(--dim);
 }
 
-/* Tools around the hole */
+/* Logos made of sparks, drawn by the canvas. The real images stay for Google and screen readers. */
 .tech {
-  height: 210svh;
+  height: 230svh;
 }
 
 .tech-in {
@@ -724,60 +724,34 @@ html:not(.live) .hint,
   height: 100svh;
 }
 
-.orbit {
+.logos {
   position: absolute;
   inset: 0;
+  opacity: 0;
   pointer-events: none;
 }
 
-.orbit li {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  will-change: translate, opacity;
-}
-
-.orbit span {
-  display: grid;
-  gap: 0.5rem;
-  justify-items: center;
-  will-change: transform;
-}
-
-.orbit img {
-  width: clamp(2.6rem, 4.2vw, 4rem);
+.logos img {
+  width: 3rem;
   height: auto;
 }
 
-.orbit b,
-.kit li span {
-  color: var(--dim);
-  font-weight: 500;
-  font-size: 0.8125rem;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-
-.tech-say {
-  position: absolute;
-  right: var(--edge);
-  bottom: calc(2rem + env(safe-area-inset-bottom));
-  left: var(--edge);
-}
-
 .tech h2 {
-  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
-}
-
-.tech p {
-  margin-top: 0.6rem;
-  color: var(--dim);
+  position: absolute;
+  right: 0;
+  bottom: calc(1.75rem + env(safe-area-inset-bottom));
+  left: 0;
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 0.9375rem;
+  letter-spacing: 0;
+  text-align: center;
 }
 
 .tech a {
+  padding: 0.75rem;
   color: var(--light);
+  text-underline-offset: 0.35em;
 }
 
 /* A plain list when nothing moves */
@@ -788,32 +762,23 @@ html:not(.live) .hint,
 
   .tech-in {
     position: static;
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 2rem;
-    justify-content: center;
     height: auto;
-    min-height: 90svh;
-    padding: 10svh var(--edge);
+    padding: 16svh var(--edge);
   }
 
-  .orbit,
-  .orbit li,
-  .tech-say {
+  .logos,
+  .tech h2 {
     position: static;
     opacity: 1;
   }
 
-  .orbit {
+  .logos {
     display: flex;
     flex-wrap: wrap;
-    gap: 2rem 2.5rem;
-  }
-}
-
-@media (orientation: portrait), (max-height: 519px) {
-  .js:not(.flat, .calm) .orbit .big {
-    display: none;
+    gap: 2.5rem;
+    justify-content: center;
+    max-width: 44rem;
+    margin: 0 auto 3rem;
   }
 }
 
@@ -823,28 +788,31 @@ html:not(.live) .hint,
 }
 
 .kit h2 {
-  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  font-size: clamp(1.35rem, 2vw, 1.8rem);
 }
 
 .kit p {
   max-width: 48ch;
-  margin-top: 0.75rem;
+  margin-top: 0.6rem;
+  font-size: 0.875rem;
   color: var(--dim);
 }
 
 .kit ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-  gap: 2.25rem 1.5rem;
-  max-width: min(52rem, 72vw);
-  margin-top: 2.25rem;
+  grid-template-columns: repeat(auto-fill, 5.5rem);
+  gap: 2.25rem 1rem;
+  max-width: min(46rem, 68vw);
+  /* The first logo lines up with the heading, its name is centred under it. */
+  margin: 2.25rem 0 0 -1.25rem;
 }
 
 .kit li {
   display: grid;
   gap: 0.75rem;
-  align-content: end;
-  justify-items: start;
+  align-content: start;
+  justify-items: center;
+  text-align: center;
 }
 
 .kit img {
@@ -853,9 +821,19 @@ html:not(.live) .hint,
 }
 
 /* No official logo to show: the name takes its place. */
+.kit li span {
+  color: var(--dim);
+  font-weight: 500;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+}
+
 .kit li span:only-child {
+  display: grid;
+  align-items: center;
+  min-height: 3rem;
   color: var(--light);
-  font: 760 1.2rem / 1.2 var(--display);
+  font: 760 0.875rem / 1.2 var(--display);
 }
 
 /* Person */
@@ -1289,9 +1267,10 @@ html:not(.live) .hint,
 
 @media (max-width: 599px) {
   .kit ul {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2rem 1rem;
+    grid-template-columns: repeat(auto-fill, 5rem);
+    gap: 1.75rem 0.75rem;
     max-width: none;
+    margin-left: -0.9rem;
   }
 
   .kit img {
@@ -1300,6 +1279,7 @@ html:not(.live) .hint,
   }
 
   .kit li span:only-child {
-    font-size: 1rem;
+    min-height: 2.5rem;
+    font-size: 0.75rem;
   }
 }

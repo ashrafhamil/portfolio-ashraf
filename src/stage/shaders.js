@@ -4,19 +4,15 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-// Traces light through the curved space around the hole and shades the disk it crosses.
-// Lengths are in units of the horizon radius. uHole and uRadius are in pixels.
-export const diskFragment = `#version 300 es
-precision highp float;
-uniform vec2 uHole;
-uniform float uRadius, uTime, uTilt, uRoll, uGlow, uFront, uHeat;
-uniform int uSteps;
-out vec4 outColor;
+const INNER = "2.35";
+const OUTER = "8.6";
 
-const float CAMERA = 18.0;
-const float SPREAD = 0.1417; // tan of the shadow's angular radius at CAMERA
-const float INNER = 2.35;
-const float OUTER = 8.6;
+// The gas of the disk, painted once: around the hole from left to right, outwards from bottom to top.
+// Red and green are two different clouds.
+export const gasFragment = `#version 300 es
+precision highp float;
+uniform vec2 uSize;
+out vec4 outColor;
 
 float hash(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -37,45 +33,38 @@ float noise(vec3 p) {
 float streaks(float r, float angle) {
   vec3 p = vec3(cos(angle) * 1.6, sin(angle) * 1.6, r * 3.2);
   return noise(p) * 0.5 + noise(p * vec3(2.0, 2.0, 2.7) + 7.0) * 0.32
-    + noise(p * vec3(3.0, 3.0, 7.0) + 19.0) * 0.18;
-}
-
-vec3 ramp(float t) {
-  vec3 c = mix(vec3(1.0, 0.93, 0.80), vec3(1.0, 0.63, 0.20), smoothstep(0.0, 0.22, t));
-  c = mix(c, vec3(1.0, 0.24, 0.10), smoothstep(0.16, 0.45, t));
-  c = mix(c, vec3(0.80, 0.06, 0.38), smoothstep(0.38, 0.70, t));
-  return mix(c, vec3(0.26, 0.06, 0.72), smoothstep(0.62, 1.0, t));
-}
-
-vec4 shade(vec3 p, vec3 dir) {
-  float r = length(p.xz);
-  float t = (r - INNER) / (OUTER - INNER);
-  if (t < 0.0 || t > 1.0) return vec4(0.0);
-  float angle = atan(p.z, p.x);
-  float speed = 2.6 / pow(r, 1.5);
-
-  // Two overlapping copies fade in and out so the shear never winds up.
-  float cycle = uTime / 14.0;
-  float a = fract(cycle), b = fract(cycle + 0.5);
-  float n = mix(
-    streaks(r, angle - speed * a * 14.0),
-    streaks(r + 11.0, angle - speed * b * 14.0),
-    abs(a * 2.0 - 1.0));
-
-  float body = smoothstep(0.0, 0.05, t) * pow(1.0 - t, 1.35);
-  float gas = smoothstep(0.22, 0.78, n);
-  float density = body * mix(0.22, 1.5, gas);
-
-  vec3 orbit = normalize(vec3(-p.z, 0.0, p.x));
-  float beam = pow(1.0 - 0.52 * dot(orbit, dir) * inversesqrt(r * 0.42), 2.6);
-  vec3 hot = mix(vec3(0.92, 0.96, 1.0), vec3(0.16, 0.34, 1.0), smoothstep(0.0, 0.5, t)) * mix(0.3, 1.1, gas * gas);
-  vec3 light = mix(ramp(t), hot, uHeat) * density * beam * mix(4.3, 1.5, smoothstep(0.0, 0.5, t));
-  return vec4(light * uGlow, clamp(density * 1.25, 0.0, 0.96));
+    + noise(p * vec3(3.0, 3.0, 7.0) + 19.0) * 0.18
+    // Threads as thin as a hair, so the disk stays crisp when it fills the screen.
+    + (noise(p * vec3(3.0, 3.0, 17.0) + 43.0) + noise(p * vec3(5.0, 5.0, 38.0) + 71.0) - 1.0) * 0.2;
 }
 
 void main() {
+  vec2 uv = gl_FragCoord.xy / uSize;
+  float angle = uv.x * 6.2831853;
+  float r = mix(${INNER}, ${OUTER}, uv.y);
+  outColor = vec4(streaks(r, angle), streaks(r + 11.0, angle), 0.0, 1.0);
+}`;
+
+// Traces light through the curved space around the hole and writes down where it meets the disk:
+// x and z of the hit, how much its speed brightens it, how much of it to show. Light can meet the
+// disk twice. This is the slow part, and it only has to be done again when the hole moves.
+// Lengths are in units of the horizon radius. uHole and uRadius are in pixels.
+export const traceFragment = `#version 300 es
+precision highp float;
+uniform vec2 uHole;
+uniform float uRadius, uTilt, uRoll, uFront;
+uniform int uSteps;
+layout(location = 0) out vec4 outFirst;
+layout(location = 1) out vec4 outSecond;
+
+const float CAMERA = 18.0;
+const float SPREAD = 0.1417; // tan of the shadow's angular radius at CAMERA
+const float OUTER = ${OUTER};
+
+void main() {
+  outFirst = outSecond = vec4(0.0);
   vec2 q = (gl_FragCoord.xy - uHole) / uRadius;
-  if (dot(q, q) > 17.0) { outColor = vec4(0.0); return; }
+  if (dot(q, q) > 17.0) return;
   float cr = cos(uRoll), sr = sin(uRoll);
   q = mat2(cr, -sr, sr, cr) * q;
 
@@ -89,20 +78,18 @@ void main() {
   float mid = -dot(origin, dir);
   float miss = dot(origin, origin) - mid * mid;
   float shell = OUTER + 0.8;
-  if (miss > shell * shell) { outColor = vec4(0.0); return; }
+  if (miss > shell * shell) return;
   vec3 p = origin + dir * (mid - sqrt(shell * shell - miss));
   vec3 v = dir;
   vec3 h = cross(p, v);
   float h2 = dot(h, h);
 
-  vec3 color = vec3(0.0);
-  float clear = 1.0;
   int crossing = 0;
 
   for (int i = 0; i < uSteps; i++) {
     float r2 = dot(p, p);
     float r = sqrt(r2);
-    if (r < 1.02) { clear = 0.0; break; }
+    if (r < 1.02) break;
     if (r > shell + 0.1 && dot(p, v) > 0.0) break;
     float dt = clamp(0.13 * (r - 0.55), 0.045, 0.9);
     vec3 last = p;
@@ -110,19 +97,174 @@ void main() {
     p += v * dt;
     if (last.y * p.y < 0.0) {
       vec3 hit = mix(last, p, last.y / (last.y - p.y));
-      vec4 s = shade(hit, normalize(v));
-      if (crossing == 0) s *= mix(1.0, uFront, smoothstep(-0.45, 0.1, hit.z / length(hit)));
-      // Images that hug the rim are too thin to resolve. The view pass draws a clean line there.
-      if (crossing == 1) s *= smoothstep(1.03, 1.13, length(q));
-      if (crossing > 1) s = vec4(0.0);
+      float far = length(hit.xz);
+      vec3 orbit = normalize(vec3(-hit.z, 0.0, hit.x));
+      float beam = pow(1.0 - 0.52 * dot(orbit, normalize(v)) * inversesqrt(far * 0.42), 2.6);
+      if (crossing == 0) {
+        outFirst = vec4(hit.xz, beam, mix(1.0, uFront, smoothstep(-0.45, 0.1, hit.z / far)));
+      } else {
+        // Images that hug the rim are too thin to resolve. The view pass draws a clean line there.
+        outSecond = vec4(hit.xz, beam, smoothstep(1.03, 1.13, length(q)));
+        break;
+      }
       crossing++;
-      color += clear * s.rgb;
-      clear *= 1.0 - s.a;
-      if (clear < 0.02) break;
     }
   }
+}`;
 
-  outColor = vec4(color, 1.0 - clear);
+// Colours the disk at the places the trace found.
+export const diskFragment = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+uniform sampler2D uFirst, uSecond, uGas;
+uniform float uTime, uGlow, uHeat;
+out vec4 outColor;
+
+const float INNER = ${INNER};
+const float OUTER = ${OUTER};
+
+vec3 ramp(float t) {
+  vec3 c = mix(vec3(1.0, 0.93, 0.80), vec3(1.0, 0.63, 0.20), smoothstep(0.0, 0.22, t));
+  c = mix(c, vec3(1.0, 0.24, 0.10), smoothstep(0.16, 0.45, t));
+  c = mix(c, vec3(0.80, 0.06, 0.38), smoothstep(0.38, 0.70, t));
+  return mix(c, vec3(0.26, 0.06, 0.72), smoothstep(0.62, 1.0, t));
+}
+
+vec4 shade(vec4 hit) {
+  float r = length(hit.xy);
+  float t = (r - INNER) / (OUTER - INNER);
+  // Taken before any return, so neighbouring pixels agree.
+  vec2 dx = dFdx(hit.xy), dy = dFdy(hit.xy);
+  float lod = clamp(log2(max(sqrt(max(dot(dx, dx), dot(dy, dy))), 0.0001) * 328.0) - 0.8, 0.0, 5.0);
+  if (t < 0.0 || t > 1.0) return vec4(0.0);
+  float turn = atan(hit.y, hit.x) / 6.2831853;
+  float speed = 2.6 / pow(r, 1.5) * 14.0 / 6.2831853;
+
+  // Two overlapping copies fade in and out so the shear never winds up.
+  float cycle = uTime / 14.0;
+  float a = fract(cycle), b = fract(cycle + 0.5);
+  float n = mix(
+    textureLod(uGas, vec2(turn - speed * a, t), lod).r,
+    textureLod(uGas, vec2(turn - speed * b, t), lod).g,
+    abs(a * 2.0 - 1.0));
+
+  float body = smoothstep(0.0, 0.05, t) * pow(1.0 - t, 1.35);
+  float gas = smoothstep(0.22, 0.78, n);
+  float density = body * mix(0.22, 1.5, gas);
+
+  vec3 hot = mix(vec3(0.92, 0.96, 1.0), vec3(0.16, 0.34, 1.0), smoothstep(0.0, 0.5, t)) * mix(0.3, 1.1, gas * gas);
+  vec3 light = mix(ramp(t), hot, uHeat) * density * hit.z * mix(4.3, 1.5, smoothstep(0.0, 0.5, t));
+  return vec4(light * uGlow, clamp(density * 1.25, 0.0, 0.96)) * hit.w;
+}
+
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy);
+  vec4 near = shade(texelFetch(uFirst, at, 0));
+  vec4 far = shade(texelFetch(uSecond, at, 0));
+  outColor = near + far * (1.0 - near.a);
+}`;
+
+// One spark is a short streak between where it is and where it just was.
+export const forgeVertex = `#version 300 es
+precision highp float;
+layout(location = 0) in vec3 aNow;
+layout(location = 1) in vec3 aNext;
+uniform vec2 uHole, uSize, uTurn, uFade, uGrain;
+uniform float uRadius, uRoll, uTilt, uCrush, uBurst, uScale, uTime;
+out vec3 vColor;
+out vec3 vShape; // along, across, length
+
+const float FIT = 0.66; // of the shadow
+
+float rand(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+
+// A logo is a thin slab that sways, not a flat sticker.
+vec2 home(vec3 a, float deep) {
+  // The outline runs through the whole slab, the filling lies on the front.
+  float z = a.z > 0.5 ? 0.5 - max(deep - 0.55, 0.0) * 2.2 : 0.5;
+  vec3 p = vec3(a.xy, z * 0.24) * FIT;
+  float c = cos(uTurn.x), s = sin(uTurn.x);
+  p = vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
+  c = cos(uTurn.y); s = sin(uTurn.y);
+  p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
+  return p.xy / (1.0 - p.z * 0.22);
+}
+
+vec2 place(float crush, float burst, float a, float b, float c) {
+  if (burst <= 0.0) {
+    vec2 h = home(aNow, a);
+    float r = length(h);
+    // The side nearest to the middle goes first, the rest is drawn out behind it.
+    float k = clamp(crush * 1.55 - r / FIT * 0.38 - b * 0.17, 0.0, 1.0);
+    float angle = atan(h.y, h.x) - 4.6 * k * k * (0.6 + 0.4 / (0.35 + r));
+    return vec2(cos(angle), sin(angle)) * r * (1.0 + 0.5 * k * (1.0 - k)) * (1.0 - k * k * k);
+  }
+  vec2 h = home(aNext, a);
+  float k = clamp(burst * 1.35 - c * 0.35, 0.0, 1.0);
+  float reach = (1.15 + 2.1 * b * b) * (1.0 - exp(-7.0 * k)) * (1.0 - 0.35 * k);
+  float angle = atan(h.y, h.x) + (a - 0.5) * 1.6 + 4.4 * (1.0 - k) * (1.0 - k) + 1.6 * (1.0 - k);
+  vec2 out_ = vec2(cos(angle), sin(angle)) * reach;
+  // Out there the sparks follow the disk.
+  float cr = cos(uRoll), sr = sin(uRoll);
+  out_ = mat2(cr, -sr, sr, cr) * out_;
+  out_.y *= mix(1.0, max(sin(uTilt), 0.3), smoothstep(0.9, 1.5, reach));
+  out_ = mat2(cr, sr, -sr, cr) * out_;
+  float back = smoothstep(0.38, 0.97, k);
+  return mix(out_, h, back * back * (3.0 - 2.0 * back));
+}
+
+void main() {
+  float id = float(gl_InstanceID);
+  float a = rand(id + 1.0), b = rand(id + 71.0), c = rand(id + 331.0);
+  float crush = max(uCrush, uFade.y);
+  vec2 now = place(crush, uBurst, a, b, c);
+  vec2 was = place(max(crush - 0.03, 0.0), uBurst > 0.0 ? max(uBurst - 0.016, 0.0001) : 0.0, a, b, c);
+  if (uBurst > 0.0) { now *= 1.0 - uFade.y; was *= 1.0 - uFade.y; }
+  float still = uBurst > 0.0 ? smoothstep(0.9, 1.0, clamp(uBurst * 1.35 - c * 0.35, 0.0, 1.0)) : 1.0 - smoothstep(0.0, 0.12, crush);
+  was = mix(was, now, still);
+
+  vec2 p = now * uRadius, d = (was - now) * uRadius;
+  float len = length(d);
+  vec2 along = len > 0.01 ? d / len : vec2(1.0, 0.0);
+  float grain = uBurst > 0.0 ? uGrain.y : uGrain.x;
+  float edge = uBurst > 0.0 ? aNext.z : aNow.z;
+  // The outline of a settled logo keeps the same weight on every screen.
+  float width = max(grain * FIT * uRadius * 0.5, 0.55 * uScale) * mix(0.7 + 0.5 * a, 1.0, still);
+  width = max(width, uRadius * 0.0068 * edge * still);
+  vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  float pad = width + 0.8;
+  float x = mix(-pad, len + pad, corner.x), y = mix(-pad, pad, corner.y);
+  vShape = vec3(x, y, len) / width;
+  vec2 at = uHole + p + along * x + vec2(-along.y, along.x) * y;
+  gl_Position = vec4(at / uSize * 2.0 - 1.0, 0.0, 1.0);
+
+  float r = length(now);
+  // Cooled down it is dark glass with a bright outline, lit from above. A band of light passes over it.
+  float sweep = exp(-pow((now.x + now.y * 0.5 - mod(uTime * 0.9, 3.4) + 1.7) * 5.0, 2.0));
+  float wall = edge * max(a - 0.55, 0.0) * 2.2;
+  vec3 calm = mix(
+    mix(vec3(0.10, 0.045, 0.03), vec3(0.42, 0.33, 0.27), smoothstep(-0.55, 0.6, now.y)),
+    mix(vec3(1.0, 0.68, 0.36), vec3(1.0, 0.97, 0.92), smoothstep(-0.5, 0.35, now.y)), edge);
+  calm = mix(calm, vec3(0.85, 0.36, 0.14) * 0.5, smoothstep(0.0, 0.3, wall)) * (0.94 + 0.06 * sin(uTime * 5.0 + a * 60.0));
+  calm += vec3(1.0, 0.86, 0.66) * sweep * 0.5 * (1.0 - smoothstep(0.0, 0.3, wall));
+  vec3 hot = mix(vec3(1.0, 0.93, 0.8), vec3(1.0, 0.5, 0.18), smoothstep(0.1, 1.0, r));
+  hot = mix(hot, vec3(0.95, 0.2, 0.4), smoothstep(1.2, 2.6, r));
+  float spread = width * 2.0 / (len + width * 2.0);
+  // On a small screen the sparks cannot get any thinner, so they get dimmer.
+  hot *= min(1.0, grain * FIT * uRadius * 0.5 / (0.55 * uScale) + 0.25);
+  vColor = mix(hot * mix(1.1, 0.3, smoothstep(0.0, 0.5, uCrush) * (1.0 - step(0.0001, uBurst))) * mix(spread, 1.0, 0.25), calm, still) * uFade.x;
+}`;
+
+export const forgeFragment = `#version 300 es
+precision highp float;
+in vec3 vColor;
+in vec3 vShape;
+out vec4 outColor;
+void main() {
+  float x = vShape.x - clamp(vShape.x, 0.0, vShape.z);
+  float d = length(vec2(x, vShape.y));
+  float soft = fwidth(vShape.y);
+  outColor = vec4(vColor * (1.0 - smoothstep(1.0 - soft, 1.0 + soft, d)), 1.0);
 }`;
 
 export const bloomFragment = `#version 300 es
@@ -149,7 +291,7 @@ export const viewFragment = `#version 300 es
 precision highp float;
 precision highp sampler2D;
 uniform vec2 uSize, uHole;
-uniform float uRadius, uTime, uLens, uScale, uGlow;
+uniform float uRadius, uTime, uLens, uScale, uGlow, uHaze;
 uniform vec3 uTraced; // where the hole was in the disk picture, and how much bigger
 uniform sampler2D uDisk, uBloomNear, uBloomFar, uDuck;
 uniform sampler2D uLayer0, uLayer1, uLayer2, uLayer3, uLayer4;
@@ -381,7 +523,7 @@ void main() {
 
   vec2 uv = (uTraced.xy + (at - uHole) * uTraced.z) / uSize;
   vec4 disk = texture(uDisk, uv);
-  vec3 bloom = texture(uBloomNear, uv).rgb * 0.22 + texture(uBloomFar, uv).rgb * 0.34;
+  vec3 bloom = texture(uBloomNear, uv).rgb * 0.22 + texture(uBloomFar, uv).rgb * 0.34 * uHaze;
   bloom *= mix(0.3, 1.0, smoothstep(0.75, 1.15, r));
   vec3 light = disk.rgb + bloom;
   // Light that nearly orbits the hole piles up into a thin bright ring.

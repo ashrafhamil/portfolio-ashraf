@@ -108,9 +108,11 @@ canvas.addEventListener("webglcontextrestored", boot);
 let inside = false;
 let sunk = false;
 let swing = null;
+let chime = 0;
 function react(event, value, pulled) {
   if (event === "measure") return scenes.measure();
   if (event === "move") return scenes.move(value);
+  if (event === "forge") return sound?.tick(chime++);
   if (event === "frame") {
     sound?.near(value.r);
     if (value.inside > 0.5 !== inside) {

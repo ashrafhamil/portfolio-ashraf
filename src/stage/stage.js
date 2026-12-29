@@ -1,17 +1,20 @@
-import { quadVertex, diskFragment, bloomFragment, viewFragment, LAYERS } from "./shaders.js";
+import { quadVertex, gasFragment, traceFragment, diskFragment, bloomFragment, viewFragment, LAYERS } from "./shaders.js";
+import { createForge } from "./forge.js";
 
 const LENS = 2.4;
 const ROLL = -0.24;
 const CHARGE_TIME = 2.6;
 const LIMIT = 4.2; // held this long, it blows by itself
 const REST = { tilt: 0.16, front: 1, glow: 1, duck: 0, sink: 0, turn: 0, warp: 0, inside: 0, lens: 1 };
+// Pixels in the disk while the hole moves, and once it rests. At rest the slow part is done once,
+// so it can be as sharp as the screen.
 const LEVELS = [
-  { dpr: 2, pixels: 900000, steps: 110 },
-  { dpr: 1.5, pixels: 800000, steps: 96 },
-  { dpr: 1.25, pixels: 480000, steps: 84 },
-  // From here the disk is traced on every other frame, and slides along with the hole in between.
-  { dpr: 1.25, pixels: 420000, steps: 72, half: true },
-  { dpr: 1, pixels: 260000, steps: 60, half: true },
+  { dpr: 2, moving: 1000000, resting: 3200000, steps: 110 },
+  { dpr: 1.5, moving: 700000, resting: 2400000, steps: 96 },
+  { dpr: 1.25, moving: 480000, resting: 1900000, steps: 84 },
+  // From here a moving hole is traced on every other frame, and the disk slides along in between.
+  { dpr: 1.25, moving: 380000, resting: 1300000, steps: 72, half: true },
+  { dpr: 1, moving: 260000, resting: 900000, steps: 60, half: true },
 ];
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -26,14 +29,19 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     powerPreference: "high-performance",
   });
   if (!gl) return null;
-  const half = gl.getExtension("EXT_color_buffer_half_float") || gl.getExtension("EXT_color_buffer_float");
+  const exact = gl.getExtension("EXT_color_buffer_float");
+  const half = exact || gl.getExtension("EXT_color_buffer_half_float");
+
+  if (!half) return null;
 
   const programs = {
-    disk: link(gl, diskFragment),
-    bloom: link(gl, bloomFragment),
-    view: link(gl, viewFragment),
+    gas: link(gl, quadVertex, gasFragment),
+    trace: link(gl, quadVertex, traceFragment),
+    disk: link(gl, quadVertex, diskFragment),
+    bloom: link(gl, quadVertex, bloomFragment),
+    view: link(gl, quadVertex, viewFragment),
   };
-  if (!programs.disk || !programs.bloom || !programs.view) return null;
+  if (Object.values(programs).some((p) => !p)) return null;
 
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
@@ -46,22 +54,25 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   let duckTexture = blank;
   if (duckSrc) loadImage(duckSrc).then((img) => (duckTexture = upload(gl, img)));
 
-  let level = matchMedia("(pointer: coarse)").matches ? 2 : 1;
+  let level = 1;
   const first = level;
   let width = 0;
   let height = 0;
   let scale = 1;
-  let disk = 0.5;
   let raf = 0;
   let last = 0;
   let started = 0;
   let clock = 20;
   let slow = { sum: 0, count: 0 };
   let good = 0, tries = 0;
-  let traced = null; // where the hole was when the disk was last drawn
+  let traced = null; // where the hole was when it was last traced
+  let quiet = 0; // frames since it moved
+  let gas = null;
   let stalls = 0, before = 0, from = 0, capped = false;
   let stops = [];
   let lensed = [];
+  let forge = null;
+  let forgeAt = null;
   let dead = false;
   let built = "";
 
@@ -91,18 +102,22 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     height = canvas.clientHeight;
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
-    disk = Math.min(0.9, Math.sqrt(q.pixels / (canvas.width * canvas.height)));
-    const w = Math.max(1, Math.round(canvas.width * disk));
-    const h = Math.max(1, Math.round(canvas.height * disk));
-    const make = (name, a, b) => {
+    const share = (pixels) => Math.min(1, Math.sqrt(pixels / (canvas.width * canvas.height)));
+    const make = (name, a, b, options) => {
       drop(gl, targets[name]);
-      targets[name] = target(gl, Math.max(1, a), Math.max(1, b), half);
+      targets[name] = target(gl, Math.max(1, Math.round(a)), Math.max(1, Math.round(b)), options);
     };
-    make("disk", w, h);
-    make("nearA", w >> 2, h >> 2);
-    make("nearB", w >> 2, h >> 2);
-    make("farA", w >> 4, h >> 4);
-    make("farB", w >> 4, h >> 4);
+    for (const name of ["moving", "resting"]) {
+      const part = share(q[name]);
+      const [w, h] = [canvas.width * part, canvas.height * part];
+      make(name + "Trace", w, h, { count: 2, exact });
+      make(name, w, h);
+    }
+    const { w, h } = targets.moving;
+    make("nearA", w / 4, h / 4);
+    make("nearB", w / 4, h / 4);
+    make("farA", w / 16, h / 16);
+    make("farB", w / 16, h / 16);
     measure();
   }
 
@@ -147,6 +162,9 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     }
     stops.sort((a, b) => a.at - b.at);
     lensed = [...document.querySelectorAll("[data-lens]")];
+    const logos = document.querySelector("[data-forge]");
+    if (logos && !still) (forge ??= createForge(gl, link, innerWidth < 700 ? 12000 : 20000))?.use(logos);
+    forgeAt = still ? null : logos;
     for (const el of textures.keys()) {
       if (!el.isConnected) {
         gl.deleteTexture(textures.get(el).texture);
@@ -318,6 +336,13 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
 
     stepGrip(dt);
     ripple.age += dt;
+    if (forge && forgeAt) {
+      if (!forgeAt.scene?.open) forge.rest();
+      else if (forge.step(dt)) {
+        if (!busy()) ping(0.55, 6);
+        onEvent("forge");
+      }
+    }
 
     if (duck.wait > 0) {
       duck.wait -= dt;
@@ -351,7 +376,7 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     const hx = (hole.x * width + pointer.sx * 14 * near) * scale;
     const hy = (height - hole.y * height - pointer.sy * 10 * near) * scale;
     const lens = LENS * hole.lens * (1 + (1 - open) * 7 + fed * 2);
-    const tilt = hole.tilt + pointer.sy * 0.05 * near;
+    const tilt = hole.tilt;
     const q = LEVELS[level];
     const heat = Math.max(smooth(clamp(fed * 1.25 - 0.25, 0, 1)) * 0.85, blast * 0.9 * Math.exp(-Math.max(0, t0) * 1.1));
 
@@ -363,31 +388,45 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     Object.assign(pulled, { x: hx / scale, y: height - hy / scale, unit: unit / scale, area, swirl });
     const jolt = (Math.pow(fed, 3) * 4 * (grip.on ? 1 : 0) + blast * 20 * Math.exp(-Math.max(0, t0) * 3.6)) * scale;
 
-    // 1. Disk
-    const skip = q.half && traced && !traced.old && !still && !busy();
-    if (skip) {
-      traced.old = true;
-    } else {
-      traced = { x: hx, y: hy, r: radius, old: false };
-      const t = targets.disk;
-      begin(programs.disk, t);
-      set2("uHole", hx * disk, hy * disk);
-      set1("uRadius", radius * disk);
-      set1("uTime", spin);
-      set1("uHeat", heat);
+    const lit = forge && forgeAt?.scene?.open > 0 ? forge.pulse * forgeAt.scene.open : 0;
+
+    // 1. Where light meets the disk. Only when the hole changed; small steps just slide the picture.
+    const roll = ROLL + hole.turn;
+    const moved = !traced || Math.abs(roll - traced.roll) + Math.abs(tilt - traced.tilt) > 0.0006
+      || Math.abs(hole.front - traced.front) > 0.004 || Math.abs(radius / traced.r - 1) > 0.0015
+      || Math.hypot(hx - traced.x, hy - traced.y) > 20 * scale;
+    quiet = moved ? 0 : quiet + 1;
+    const sharpen = !moved && traced.name === "moving" && (still || quiet > 5);
+    const skip = moved && q.half && traced && !traced.old && !still && !busy();
+    if (skip) traced.old = true;
+    else if (moved || sharpen) {
+      const name = still || sharpen ? "resting" : "moving";
+      traced = { x: hx, y: hy, r: radius, roll, tilt, front: hole.front, name, old: false };
+      const t = targets[name + "Trace"];
+      begin(programs.trace, t);
+      set2("uHole", hx * t.w / canvas.width, hy * t.h / canvas.height);
+      set1("uRadius", radius * t.w / canvas.width);
       set1("uTilt", tilt);
-      set1("uRoll", ROLL + hole.turn + pointer.sx * 0.03 * near);
-      set1("uGlow", hole.glow * mix(1.25, 1, open) * (1 + fed * 0.35 + blast * 0.8 * Math.exp(-Math.max(0, t0) * 1.6)));
+      set1("uRoll", roll);
       set1("uFront", hole.front);
       gl.uniform1i(at("uSteps"), q.steps);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-      // 2. Glow
-      blur(targets.disk, targets.nearA, 1, 0);
-      blur(targets.nearA, targets.nearB, 0, 1);
-      blur(targets.nearB, targets.farA, 1, 0);
-      blur(targets.farA, targets.farB, 0, 1);
     }
+    const disk = targets[traced.name];
+
+    // 2. Its colours, and their glow
+    begin(programs.disk, disk);
+    bind("uFirst", 0, targets[traced.name + "Trace"].textures[0]);
+    bind("uSecond", 1, targets[traced.name + "Trace"].textures[1]);
+    bind("uGas", 2, gas);
+    set1("uTime", spin);
+    set1("uHeat", heat);
+    set1("uGlow", hole.glow * mix(1.25, 1, open) * (1 + lit * 0.55 + fed * 0.35 + blast * 0.8 * Math.exp(-Math.max(0, t0) * 1.6)));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    blur(disk, targets.nearA, 1, 0);
+    blur(targets.nearA, targets.nearB, 0, 1);
+    blur(targets.nearB, targets.farA, 1, 0);
+    blur(targets.farA, targets.farB, 0, 1);
 
     // 3. Everything behind, bent. New textures are made here, before any are bound.
     const layers = visibleLayers();
@@ -400,8 +439,10 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     set1("uLens", lens);
     gl.uniform3f(at("uTraced"), traced.x, traced.y, traced.r / radius);
     set1("uScale", scale);
+    // Around a small hole the wide glow is as big as the hole, and only makes it look out of focus.
+    set1("uHaze", mix(0.3, 1, smooth(clamp((radius / scale / least - 0.08) / 0.3, 0, 1))));
     set1("uGlow", hole.glow);
-    bind("uDisk", 0, targets.disk.texture);
+    bind("uDisk", 0, disk.texture);
     bind("uBloomNear", 1, targets.nearB.texture);
     bind("uBloomFar", 2, targets.farB.texture);
     bind("uDuck", 3, duckTexture);
@@ -470,6 +511,15 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     gl.uniform4f(at("uDuckAt"), hx + dx, hy + dy, size, front ? 1 : 0);
     gl.uniform4f(at("uDuckPull"), dx / len, dy / len, 1 + duck.fall * duck.fall * 4, shown);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // 4. Sparks
+    if (forge && forgeAt?.scene?.open > 0 && !nova.lit) {
+      forge.draw({
+        x: hx, y: hy, w: canvas.width, h: canvas.height, radius, roll, tilt, scale, time: clock,
+        px: pointer.sx, py: pointer.sy, open: forgeAt.scene.open, sink: clamp(spring.sink * 1.3, 0, 1),
+      });
+      gl.bindVertexArray(vao);
+    }
   }
 
   let current = null;
@@ -605,6 +655,16 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
     } else wake();
   });
 
+  gas = target(gl, 1024, 2048);
+  begin(programs.gas, gas);
+  set2("uSize", gas.w, gas.h);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gas = gas.texture;
+  gl.bindTexture(gl.TEXTURE_2D, gas);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  sampling(gl, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+
   started = clock;
   resize();
 
@@ -650,10 +710,10 @@ export function createStage(canvas, { duckSrc, still = false, onLost, onEvent = 
   };
 }
 
-function link(gl, fragment) {
+function link(gl, vertex, fragment) {
   const program = gl.createProgram();
   for (const [type, source] of [
-    [gl.VERTEX_SHADER, quadVertex],
+    [gl.VERTEX_SHADER, vertex],
     [gl.FRAGMENT_SHADER, fragment],
   ]) {
     const shader = gl.createShader(type);
@@ -667,21 +727,28 @@ function link(gl, fragment) {
   return null;
 }
 
-function target(gl, w, h, half) {
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  if (half) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
-  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  sampling(gl, gl.LINEAR);
+// Several pictures in one go when count is above 1. "exact" ones are only read pixel by pixel.
+function target(gl, w, h, { count = 1, exact = false } = {}) {
   const frame = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-  return { texture, frame, w, h };
+  const textures = Array.from({ length: count }, (_, i) => {
+    const texture = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    if (exact) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    sampling(gl, count > 1 ? gl.NEAREST : gl.LINEAR);
+    if (count > 1) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, texture, 0);
+    return texture;
+  });
+  gl.drawBuffers(textures.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
+  return { texture: textures[0], textures, frame, w, h };
 }
 
 function drop(gl, t) {
   if (!t) return;
-  gl.deleteTexture(t.texture);
+  for (const texture of t.textures) gl.deleteTexture(texture);
   gl.deleteFramebuffer(t.frame);
 }
 
