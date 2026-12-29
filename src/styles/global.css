@@ -647,8 +647,33 @@ html:not(.live) .hint,
     margin-left: min(5vw, 5rem);
   }
 
+  /* He rises from behind the disk, inside the shadow. The disk is drawn by the canvas below him,
+     so the picture lets go exactly where the disk crosses his chest. */
   .face img {
-    border-radius: 50%;
+    transform: translate(-4%, -15%) scale(0.94);
+    mask-image: linear-gradient(134deg, #000 54%, transparent 61%), linear-gradient(90deg, transparent 3%, #000 26%), linear-gradient(#000 66%, transparent 86%);
+    mask-composite: intersect;
+  }
+
+  /* His head, not the middle of the hole, is what the hole pulls on. */
+  .face {
+    transform-origin: 40% 22%;
+  }
+
+  /* He fades as the page moves on, before he would slide over the ring. */
+  @supports (animation-timeline: view()) {
+    .person {
+      view-timeline: --person;
+    }
+
+    .face img {
+      animation-name: sink;
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --person;
+      animation-range: entry 55% exit 28%;
+    }
   }
 
   @media (min-width: 900px) {
@@ -658,6 +683,10 @@ html:not(.live) .hint,
   }
 
   @media (max-aspect-ratio: 1) {
+    .person-in {
+      gap: max(6svh, 14vw);
+    }
+
     .say p {
       font-size: min(7.6vw, 4.5rem);
     }
@@ -919,6 +948,23 @@ html:not(.live) .hint,
 .face {
   display: block;
   width: min(100%, 26rem);
+}
+
+.face img {
+  mask-image: linear-gradient(#000 55%, transparent 96%), linear-gradient(90deg, transparent, #000 26%);
+  mask-composite: intersect;
+}
+
+@keyframes sink {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  18%,
+  84% {
+    opacity: 1;
+  }
 }
 
 .person h2 {
@@ -1288,6 +1334,10 @@ html:not(.live) .hint,
 
   .face {
     width: 55svh;
+  }
+
+  .person-in > div {
+    padding-left: 9vw;
   }
 
   .person h2 {

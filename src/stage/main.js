@@ -156,7 +156,8 @@ function gatherWords() {
     .filter((el) => !scenes.owns(el) && !el.querySelector("[data-lens]") && !el.closest("[data-lens]") && !all.some((o) => o !== el && o.contains(el)))
     .map((el) => {
       const box = el.getBoundingClientRect();
-      return { el, box, x: box.left + box.width / 2, y: box.top + box.height / 2, scroll: scrollY };
+      const [ox, oy] = getComputedStyle(el).transformOrigin.split(" ").map(parseFloat);
+      return { el, box, x: box.left + ox, y: box.top + oy, scroll: scrollY };
     })
     .filter(({ box }) => box.width && box.bottom > 0 && box.top < innerHeight);
 }
